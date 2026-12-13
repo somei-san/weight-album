@@ -69,12 +69,17 @@ struct CSVFile: Transferable, Sendable {
     /// 読み込む CSV の見本
     static let sample = CSVFile(name: "workout-log-sample") { CSVImport.sample }
 
-    /// 「workout-log-2026-12-13」の形。並べたときに日付の順になるよう、年月日をハイフンでつなぐ
+    /// 「workout-log-2026-12-13」の形
     static func recordsName(now: Date, timeZone: TimeZone) -> String {
+        "workout-log-" + fileDay(now: now, timeZone: timeZone)
+    }
+
+    /// ファイル名に入れる日付。「2026-12-13」の形。並べたときに日付の順になるよう、年月日をハイフンでつなぐ
+    static func fileDay(now: Date, timeZone: TimeZone) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let day = calendar.dateComponents([.year, .month, .day], from: now)
-        return String(format: "workout-log-%04d-%02d-%02d", day.year!, day.month!, day.day!)
+        return String(format: "%04d-%02d-%02d", day.year!, day.month!, day.day!)
     }
 
     /// Excel で開いたときに文字化けしないよう、UTF-8 の BOM を付ける

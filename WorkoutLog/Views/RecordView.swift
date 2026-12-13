@@ -172,13 +172,19 @@ struct RecordView: View {
         // キーボードが閉じ始めるのは、なぞる指がキーボードの上端に触れてから。キーボードより上でなぞる間は閉じないので、打ちながら上のセットを見返せる
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
-        // 入れたセットとメモはその場で保存しているが、「‹」では残るのか不安になるので、左上は「保存して戻る」の「✓」にする（#137）。
-        // シートの「保存して閉じる」と同じ見た目。左端から右へなぞって戻るのは今までどおり（ButtonShapes.swift）
-        .navigationBarBackButtonHidden(true)
+        // 入れたセットとメモはその場で保存しているが、「‹」では残るのか不安になるので、今日の記録の左上は「保存して戻る」の「✓」にする（#137）。
+        // シートの「保存して閉じる」と同じ見た目。左端から右へなぞって戻るのは今までどおり（ButtonShapes.swift）。
+        // ただし、まだセットもメモも保存していない（戻ると何も残らない）間は「‹」のままにし、最初に保存した時点で「✓」に変える。
+        // 「✓」が出ていれば記録が残っている、と見て分かるようにするため。
+        // 過去の記録は、見るだけのときは何も変えないので「‹」のまま。編集中は右上の「✓」（完了）で編集を終えさせ、
+        // 左上は出さない。「✓」と「完了」が並ぶと、どちらを押せばよいか迷うため
+        .navigationBarBackButtonHidden(model.isPast ? model.isEditing : hasSavedRecord)
         .toolbar {
-            ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton") {
-                focus = nil
-                dismiss()
+            if !model.isPast && hasSavedRecord {
+                ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton") {
+                    focus = nil
+                    dismiss()
+                }
             }
         }
         .toolbar {
@@ -200,13 +206,20 @@ struct RecordView: View {
                 }
             }
             if model.isPast {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(model.isEditing ? "完了" : "編集") {
+                // 空の行・境目・「＋」がまとめて出入りするので、いきなり変えずに動かす
+                if model.isEditing {
+                    ConfirmToolbarItem("完了", placement: .topBarTrailing) {
                         focus = nil
-                        // 空の行・境目・「＋」がまとめて出入りするので、いきなり変えずに動かす
-                        withAnimation(motion) { model.isEditing.toggle() }
+                        withAnimation(motion) { model.isEditing = false }
                     }
-                    .noButtonShapeUnderline()
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("編集") {
+                            focus = nil
+                            withAnimation(motion) { model.isEditing = true }
+                        }
+                        .noButtonShapeUnderline()
+                    }
                 }
             }
         }
@@ -300,6 +313,9 @@ struct RecordView: View {
             if isFocused { lastFocus = nil }
         }
     }
+
+    /// セットかメモを 1 つでも保存して、1 回の記録ができているか。戻っても記録が残るかどうか
+    private var hasSavedRecord: Bool { model.record != nil }
 
     /// 表示が変わるときの動き。アプリ全体でそろえる
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }

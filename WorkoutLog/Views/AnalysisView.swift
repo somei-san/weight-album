@@ -64,9 +64,10 @@ struct AnalysisView: View {
     @State private var exercise: Exercise?
     /// 古い順
     @State private var summaries: [RecordSummary] = []
-    @State private var metric = Metric.estimated1RM
-    @State private var range = Range.month3
-    @State private var display = Display.raw
+    // 前回グラフで選んだものを覚えておき、次に開いたときもそのまま出す（全種目で共通）
+    @AppStorage(SettingsKey.analysisMetric) private var metric = Metric.estimated1RM
+    @AppStorage(SettingsKey.analysisRange) private var range = Range.month3
+    @AppStorage(SettingsKey.analysisDisplay) private var display = Display.raw
     @State private var selectedDate: Date?
 
     var body: some View {

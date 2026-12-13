@@ -1,4 +1,3 @@
-import CoreTransferable
 import Foundation
 import GRDB
 
@@ -61,8 +60,8 @@ enum RecordText {
 
 /// 共有シートに渡す記録の文章。「筋トレの記録-2026-12-13.txt」のような名前のテキストファイルにする。
 /// 文字列のまま渡すと、受け取ったアプリによっては「テキスト-….data」のような名前の分からないファイルになるため。
-/// 中身は共有先を選んだときに作る。画面を出すたびに全部の記録を読まないようにするため
-struct RecordShare: Transferable, Sendable {
+/// 中身は「記録を共有」を押したときに作る。画面を出すたびに全部の記録を読まないようにするため
+struct RecordShare: Sendable {
     let database: AppDatabase
     /// nil なら全種目
     let exerciseId: Int64?
@@ -88,15 +87,14 @@ struct RecordShare: Transferable, Sendable {
         return "筋トレの記録" + exercise + "-" + CSVFile.fileDay(now: now, timeZone: timeZone)
     }
 
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .utf8PlainText) { (share: RecordShare) in
-            let text = try await share.database.reader.read { db in try RecordText.make(db, exerciseId: share.exerciseId) }
-            // 共有するたびに別のフォルダにする。前に共有したファイルを、共有先が読み終わる前に上書きしないため
-            let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let url = folder.appending(path: "\(share.name).txt")
-            try Data(text.utf8).write(to: url)
-            return SentTransferredFile(url)
-        }
+    /// 文章を書いたテキストファイルを作り、その URL を返す
+    func makeFile() async throws -> URL {
+        let text = try await database.reader.read { [exerciseId] db in try RecordText.make(db, exerciseId: exerciseId) }
+        // 共有するたびに別のフォルダにする。前に共有したファイルを、共有先が読み終わる前に上書きしないため
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "\(name).txt")
+        try Data(text.utf8).write(to: url)
+        return url
     }
 }

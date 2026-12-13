@@ -320,9 +320,8 @@ struct HomeView: View {
                             Button("非表示", systemImage: "eye.slash") { setHidden(exercise, true) }
                         }
                         // 使うことが少ないので、下のほうに置く
-                        let share = RecordShare.exercise(database, exercise)
-                        ShareLink(item: share, preview: SharePreview("\(share.name).txt")) {
-                            Label("記録を共有", systemImage: "square.and.arrow.up")
+                        Button("記録を共有", systemImage: "square.and.arrow.up") {
+                            share(RecordShare.exercise(database, exercise))
                         }
                         Button("削除", systemImage: "trash", role: .destructive) { deleting = exercise }
                     }
@@ -332,6 +331,16 @@ struct HomeView: View {
         }
         // リストは背景の無い行なので、検索欄や部位の名前と左端をそろえる
         .padding(.horizontal, cardSize == .list ? 16 : 8)
+    }
+
+    private func share(_ share: RecordShare) {
+        Task {
+            do {
+                FileShare.present(try await share.makeFile())
+            } catch {
+                print("記録を共有できない: \(error)")
+            }
+        }
     }
 
     private func setHidden(_ exercise: Exercise, _ isHidden: Bool) {

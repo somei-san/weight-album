@@ -13,6 +13,10 @@ enum SettingsKey {
     static let showsSearch = "home.showsSearch"
     /// 記録の画面のセットの行の右に出す値（SetTrailing）。全種目に効く
     static let setTrailing = "record.setTrailing"
+    /// グラフで最後に選んだ指標・期間・表示。全種目に効き、次にグラフを開くとこれで出す
+    static let analysisMetric = "analysis.metric"
+    static let analysisRange = "analysis.range"
+    static let analysisDisplay = "analysis.display"
 }
 
 /// ホームの検索欄を出すかの初期値

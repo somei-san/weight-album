@@ -143,9 +143,15 @@ struct AppSettingsForm: View {
             }
             Section("データ") {
                 // AI のアプリに渡す文章。CSV の書き出しとは別に置く（#131）
-                let share = RecordShare.all(database)
-                ShareLink(item: share, preview: SharePreview("\(share.name).txt")) {
-                    Text("記録を共有")
+                Button("記録を共有") {
+                    let share = RecordShare.all(database)
+                    Task {
+                        do {
+                            FileShare.present(try await share.makeFile())
+                        } catch {
+                            print("記録を共有できない: \(error)")
+                        }
+                    }
                 }
                 let csv = CSVFile.records(database)
                 ShareLink(item: csv, preview: SharePreview("\(csv.name).csv")) {

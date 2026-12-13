@@ -88,3 +88,19 @@ struct RecordTextTests {
             """)
     }
 }
+
+struct RecordShareTests {
+    let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+
+    @Test func 共有するファイル名に種目名と共有した日の日付を入れる() throws {
+        // 東京では 12 月 13 日の 8 時、UTC ではまだ 12 日
+        let now = try Date("2026-12-12T23:00:00Z", strategy: .iso8601)
+        #expect(RecordShare.fileName(exerciseName: nil, now: now, timeZone: tokyo) == "筋トレの記録-2026-12-13")
+        #expect(RecordShare.fileName(exerciseName: "ベンチプレス", now: now, timeZone: tokyo) == "筋トレの記録-ベンチプレス-2026-12-13")
+    }
+
+    @Test func 種目名のスラッシュとコロンはハイフンにする() throws {
+        let now = try Date("2026-03-05T03:00:00Z", strategy: .iso8601)
+        #expect(RecordShare.fileName(exerciseName: "プッシュ/プル:A", now: now, timeZone: tokyo) == "筋トレの記録-プッシュ-プル-A-2026-03-05")
+    }
+}

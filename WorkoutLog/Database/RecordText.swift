@@ -59,16 +59,44 @@ enum RecordText {
     }
 }
 
-/// 共有シートに渡す記録の文章。共有先を選んだときに作る。
-/// 画面を出すたびに全部の記録を読まないようにするため
+/// 共有シートに渡す記録の文章。「筋トレの記録-2026-12-13.txt」のような名前のテキストファイルにする。
+/// 文字列のまま渡すと、受け取ったアプリによっては「テキスト-….data」のような名前の分からないファイルになるため。
+/// 中身は共有先を選んだときに作る。画面を出すたびに全部の記録を読まないようにするため
 struct RecordShare: Transferable, Sendable {
     let database: AppDatabase
     /// nil なら全種目
     let exerciseId: Int64?
+    /// 拡張子を除いたファイル名
+    let name: String
+
+    /// 全種目の記録
+    static func all(_ database: AppDatabase, now: Date = .now, timeZone: TimeZone = .current) -> RecordShare {
+        RecordShare(database: database, exerciseId: nil, name: fileName(exerciseName: nil, now: now, timeZone: timeZone))
+    }
+
+    /// 1 つの種目の記録
+    static func exercise(_ database: AppDatabase, _ exercise: Exercise, now: Date = .now, timeZone: TimeZone = .current) -> RecordShare {
+        RecordShare(database: database, exerciseId: exercise.id!, name: fileName(exerciseName: exercise.name, now: now, timeZone: timeZone))
+    }
+
+    /// 「筋トレの記録-2026-12-13」「筋トレの記録-ベンチプレス-2026-12-13」の形。
+    /// 種目名の「/」と「:」は、ファイル名に使えないので「-」にする
+    static func fileName(exerciseName: String?, now: Date, timeZone: TimeZone) -> String {
+        let exercise = exerciseName.map { name in
+            "-" + name.map { $0 == "/" || $0 == ":" ? "-" : String($0) }.joined()
+        } ?? ""
+        return "筋トレの記録" + exercise + "-" + CSVFile.fileDay(now: now, timeZone: timeZone)
+    }
 
     static var transferRepresentation: some TransferRepresentation {
-        ProxyRepresentation { (share: RecordShare) in
-            try await share.database.reader.read { db in try RecordText.make(db, exerciseId: share.exerciseId) }
+        FileRepresentation(exportedContentType: .utf8PlainText) { (share: RecordShare) in
+            let text = try await share.database.reader.read { db in try RecordText.make(db, exerciseId: share.exerciseId) }
+            // 共有するたびに別のフォルダにする。前に共有したファイルを、共有先が読み終わる前に上書きしないため
+            let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appending(path: "\(share.name).txt")
+            try Data(text.utf8).write(to: url)
+            return SentTransferredFile(url)
         }
     }
 }

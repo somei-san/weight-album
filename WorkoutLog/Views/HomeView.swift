@@ -320,7 +320,8 @@ struct HomeView: View {
                             Button("非表示", systemImage: "eye.slash") { setHidden(exercise, true) }
                         }
                         // 使うことが少ないので、下のほうに置く
-                        ShareLink(item: RecordShare(database: database, exerciseId: exercise.id!), preview: SharePreview("\(exercise.name)の記録")) {
+                        let share = RecordShare.exercise(database, exercise)
+                        ShareLink(item: share, preview: SharePreview("\(share.name).txt")) {
                             Label("記録を共有", systemImage: "square.and.arrow.up")
                         }
                         Button("削除", systemImage: "trash", role: .destructive) { deleting = exercise }

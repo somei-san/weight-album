@@ -301,6 +301,10 @@ struct HomeView: View {
                         } else {
                             Button("非表示", systemImage: "eye.slash") { setHidden(exercise, true) }
                         }
+                        // 使うことが少ないので、下のほうに置く
+                        ShareLink(item: RecordShare(database: database, exerciseId: exercise.id!), preview: SharePreview("\(exercise.name)の記録")) {
+                            Label("記録を共有", systemImage: "square.and.arrow.up")
+                        }
                         Button("削除", systemImage: "trash", role: .destructive) { deleting = exercise }
                     }
                 }

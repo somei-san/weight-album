@@ -446,15 +446,21 @@ struct RecordModelTests {
         #expect(offModel.elapsedStart(now: now) == nil)
     }
 
-    @Test func 予定のセット数は_種目の行の数_無ければ前回のセット数_それも無ければ1() {
-        #expect(RecordModel.plannedCount(initialRowCount: 3, previous: 5) == 3)
-        #expect(RecordModel.plannedCount(initialRowCount: 0, previous: 5) == 5)
-        #expect(RecordModel.plannedCount(initialRowCount: 0, previous: 0) == 1)
+    @Test func 予定のセット数は_種目の行の数_決めていなければ1() {
+        #expect(RecordModel.plannedCount(initialRowCount: 3) == 3)
+        #expect(RecordModel.plannedCount(initialRowCount: 0) == 1)
     }
 
-    @Test func 新しい記録は前回と同じ数の行を並べ_今日の記録を開き直すと残りの行を並べる() async throws {
+    @Test func 行の数を決めていない種目は_前回のセット数によらず1行だけ並べる() async throws {
         let exercise = try insertExercise()
         _ = try insertRecord(exercise, at: daysAgo(2), sets: [(60, 10), (60, 10), (60, 8)])
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        #expect(model.rows.count == 1)
+    }
+
+    @Test func 今日の記録を開き直すと_予定の数に足りない行を並べる() async throws {
+        let exercise = try insertExercise(initialRowCount: 3)
         let model = RecordModel()
         try await model.load(.new(exerciseId: exercise.id!), database: database)
         #expect(model.rows.count == 3)

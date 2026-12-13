@@ -144,6 +144,10 @@ struct AppSettingsForm: View {
                 Text("種目の履歴の表示項目")
             }
             Section("データ") {
+                // AI のアプリに渡す文章。CSV の書き出しとは別に置く（#131）
+                ShareLink(item: RecordShare(database: database, exerciseId: nil), preview: SharePreview("筋トレの記録")) {
+                    Text("記録を共有")
+                }
                 Button("データを書き出す (CSV)", action: export)
                 NavigationLink("データを読み込む (CSV)") { CSVImportView() }
             }

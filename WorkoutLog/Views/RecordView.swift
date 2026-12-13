@@ -88,6 +88,7 @@ struct RecordView: View {
     @Environment(\.displayScale) private var displayScale
     @State private var model = RecordModel()
     @State private var isChoosingDate = false
+    @Environment(OpenedFile.self) private var openedFile: OpenedFile?
     @State private var isConfirmingRecordDelete = false
     @FocusState private var focus: Field?
     @FocusState private var isMemoFocused: Bool
@@ -247,6 +248,10 @@ struct RecordView: View {
                 model.changeDate(date)
                 Task { await model.loadContext() }
             }
+        }
+        // ほかのアプリから CSV を渡されたら、ホームが読み込みのシートを出せるように閉じる
+        .onChange(of: openedFile?.url) { _, url in
+            if url != nil { isChoosingDate = false }
         }
         .confirmationDialog("記録を削除", isPresented: $isConfirmingRecordDelete, titleVisibility: .visible) {
             Button("記録を削除", role: .destructive) {

@@ -20,6 +20,20 @@ targets:
       - WorkoutLog
     dependencies:
       - package: GRDB
+    # 生成する Info.plist に、自動で作られない項目だけを書く。ほかの項目は GENERATE_INFOPLIST_FILE で作る
+    info:
+      path: WorkoutLog/Info.plist
+      properties:
+        # ファイルアプリ・Dropbox・メールなどの CSV を「このアプリで開く」で受け取る（#138）。
+        # CSV をいつも開くアプリにはならないよう、順位は Alternate にする
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: CSV
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.comma-separated-values-text
+        # 渡された CSV は、このアプリの受け取り用のフォルダに写したものを読む。元のファイルを直接開いたままにしない
+        LSSupportsOpeningDocumentsInPlace: false
     configFiles:
       Debug: Signing.xcconfig
       Release: Signing.xcconfig

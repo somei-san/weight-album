@@ -172,6 +172,15 @@ struct RecordView: View {
         // キーボードが閉じ始めるのは、なぞる指がキーボードの上端に触れてから。キーボードより上でなぞる間は閉じないので、打ちながら上のセットを見返せる
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
+        // 入れたセットとメモはその場で保存しているが、「‹」では残るのか不安になるので、左上は「保存して戻る」の「✓」にする（#137）。
+        // シートの「保存して閉じる」と同じ見た目。左端から右へなぞって戻るのは今までどおり（ButtonShapes.swift）
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton") {
+                focus = nil
+                dismiss()
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 2) {

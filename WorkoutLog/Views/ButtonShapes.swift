@@ -53,32 +53,41 @@ extension View {
 
 /// シートの右上の「保存して閉じる」ボタン。左上の×（保存せずに閉じる）と見た目で分けるため、✓と丸い縁をアクセントの色で描く。
 /// 塗りつぶすと目立ちすぎるので、記録の画面の「次へ」と同じく、地は塗らずに色を線にだけ使う。
-/// 名前（読み上げと UI テストで使う）は「追加」「完了」など、今までの文字のまま渡す
+/// 名前（読み上げと UI テストで使う）は「追加」「完了」など、今までの文字のまま渡す。
+/// 記録の画面では、左上の「‹」の代わりに置く（入れたセットはその場で保存しているので、戻るのも「保存して戻る」になる）
 struct ConfirmToolbarItem: ToolbarContent {
     let title: LocalizedStringKey
     var isDisabled = false
+    var placement: ToolbarItemPlacement = .confirmationAction
+    /// UI テストで探す名前。記録の画面では、ほかの画面の「‹」と同じ「BackButton」にして、戻る手順をそろえる
+    var identifier = ""
     let action: () -> Void
 
-    init(_ title: LocalizedStringKey, isDisabled: Bool = false, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, isDisabled: Bool = false, placement: ToolbarItemPlacement = .confirmationAction,
+         identifier: String = "", action: @escaping () -> Void) {
         self.title = title
         self.isDisabled = isDisabled
+        self.placement = placement
+        self.identifier = identifier
         self.action = action
     }
 
     var body: some ToolbarContent {
         if #available(iOS 26.0, *) {
             // ツールバーの枠には縁を描けないので、枠は消して、自前のガラスの丸に縁を描く
-            ToolbarItem(placement: .confirmationAction) {
+            ToolbarItem(placement: placement) {
                 Button(title, systemImage: "checkmark", action: action)
                     .buttonStyle(ConfirmCircleButtonStyle())
                     .disabled(isDisabled)
+                    .accessibilityIdentifier(identifier)
             }
             .sharedBackgroundVisibility(.hidden)
         } else {
-            ToolbarItem(placement: .confirmationAction) {
+            ToolbarItem(placement: placement) {
                 Button(title, action: action)
                     .noButtonShapeUnderline(emphasized: true)
                     .disabled(isDisabled)
+                    .accessibilityIdentifier(identifier)
             }
         }
     }
@@ -100,5 +109,18 @@ private struct ConfirmCircleButtonStyle: ButtonStyle {
             .overlay(Circle().strokeBorder(color, lineWidth: 1.5))
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.circle)
+    }
+}
+
+/// 「‹」を消して自前のボタンを左上に置くと、OS は画面の左端から右へなぞって戻る動きを止める。
+/// 記録の画面の左上を「✓」にしても、なぞって戻れるように、戻れる画面があるときはいつでも動かす
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        gestureRecognizer == interactivePopGestureRecognizer ? viewControllers.count > 1 : true
     }
 }

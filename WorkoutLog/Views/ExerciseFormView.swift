@@ -90,7 +90,10 @@ struct ExerciseFields: View {
             }
         }
         Section("最初に並べるセット数") {
-            Stepper("空の行の数  \(exercise.initialRowCount)", value: $exercise.initialRowCount, in: 0...10)
+            // 0（決めていない）は 1 行並べるので、1 と見せる
+            Stepper("空の行の数  \(max(exercise.initialRowCount, 1))",
+                    value: Binding(get: { max(exercise.initialRowCount, 1) }, set: { exercise.initialRowCount = $0 }),
+                    in: 1...10)
         }
         Section {
             Toggle("最後のセットからの経過時間", isOn: $exercise.showsElapsed)

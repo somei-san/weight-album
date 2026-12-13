@@ -86,16 +86,17 @@ final class RecordModel {
                    rpe: set.rpe.map(Format.weight) ?? "", rir: set.rir.map(String.init) ?? "")
         }
         await loadContext()
-        // 予定の行は前回のセット数で決めるので、前回を読んでから並べる。前日以前の記録には並べない
+        // 前日以前の記録には予定の行を並べない
         if !isPast {
-            let planned = Self.plannedCount(initialRowCount: loaded.exercise.initialRowCount, previous: previousSets?.count ?? 0)
+            let planned = Self.plannedCount(initialRowCount: loaded.exercise.initialRowCount)
             rows += (rows.count..<max(rows.count, planned)).map { _ in SetRow() }
         }
     }
 
-    /// その日にやる予定のセット数。種目に行の数を決めてあればその数、決めていなければ前回のセット数、前回も無ければ 1
-    static func plannedCount(initialRowCount: Int, previous: Int) -> Int {
-        initialRowCount > 0 ? initialRowCount : max(previous, 1)
+    /// その日にやる予定のセット数。種目に行の数を決めてあればその数、決めていなければ 1。
+    /// 前回のセット数は使わない。2 セット目からは ＋ や「次へ」で足すので、最初は 1 行で足りるため
+    static func plannedCount(initialRowCount: Int) -> Int {
+        max(initialRowCount, 1)
     }
 
     /// 前回と、同じ日に別の記録があるか。日付と時刻を変えると変わるので、変えるたびに読み直す

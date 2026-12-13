@@ -65,4 +65,17 @@ enum Format {
         formatter.dateFormat = "yyyy/MM/dd" + (weekday ? "(EEE)" : "") + (time ? " HH:mm" : "")
         return formatter.string(from: date)
     }
+
+    /// 一覧で目に入りやすい短い日付。今年なら年を省いて「12/9(水)」、今年でなければ「2025/12/20(土)」（#144）。
+    /// 今年かどうかは、記録した場所のタイムゾーンで比べる
+    static func shortDate(_ date: Date, timeZone: TimeZone, now: Date, time: Bool = false) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let isThisYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ja_JP")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = (isThisYear ? "" : "yyyy/") + "M/d(EEE)" + (time ? " HH:mm" : "")
+        return formatter.string(from: date)
+    }
 }

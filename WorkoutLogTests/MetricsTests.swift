@@ -67,6 +67,20 @@ struct MetricsTests {
         #expect(Format.date(try Date("2026-10-17T06:00:00Z", strategy: .iso8601), timeZone: TimeZone(identifier: "America/Los_Angeles")!) == "2026/10/16")
     }
 
+    @Test func 一覧の短い日付は今年なら年を省き_今年でなければ年を付ける() throws {
+        let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        let date = try Date("2026-12-09T09:30:00Z", strategy: .iso8601)
+        let now = try Date("2026-12-14T00:00:00Z", strategy: .iso8601)
+        #expect(Format.shortDate(date, timeZone: tokyo, now: now) == "12/9(水)")
+        #expect(Format.shortDate(date, timeZone: tokyo, now: now, time: true) == "12/9(水) 18:30")
+        let lastYear = try Date("2025-12-20T09:30:00Z", strategy: .iso8601)
+        #expect(Format.shortDate(lastYear, timeZone: tokyo, now: now) == "2025/12/20(土)")
+        // 東京ではもう新年でも、記録した場所でまだ大晦日なら、去年の記録として年を付ける
+        let newYear = try Date("2026-12-31T16:00:00Z", strategy: .iso8601)
+        #expect(Format.shortDate(newYear, timeZone: TimeZone(identifier: "America/Los_Angeles")!, now: newYear) == "12/31(木)")
+        #expect(Format.shortDate(date, timeZone: tokyo, now: newYear) == "2026/12/9(水)")
+    }
+
     @Test func 種目の履歴の表示項目の初期値はボリュームと推定1RMと最大重量() {
         #expect(HistoryColumn.decode(HistoryColumn.initialRaw) == [.volume, .estimated1RM, .maxWeight])
     }

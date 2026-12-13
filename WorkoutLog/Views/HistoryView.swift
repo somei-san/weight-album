@@ -126,8 +126,9 @@ private struct HistoryRow: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("メモあり")
             }
-            Text(Format.date(summary.record.performedAt, timeZone: summary.record.timeZone, time: showsTime))
-                .font(.footnote)
+            // 前回いつやったかをぱっと見られるよう、短い形にして少し大きく出す（#144）
+            Text(Format.shortDate(summary.record.performedAt, timeZone: summary.record.timeZone, now: Clock.now(), time: showsTime))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }

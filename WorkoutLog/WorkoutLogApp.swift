@@ -2,9 +2,16 @@ import SwiftUI
 
 @main
 struct WorkoutLogApp: App {
+    @State private var openedFile = OpenedFile()
+
     var body: some Scene {
         WindowGroup {
             HomeView()
+                .environment(openedFile)
+                // ファイルアプリ・Dropbox・メールなどで CSV を「このアプリで開く」と、ここに渡される
+                .onOpenURL { url in
+                    if url.isFileURL { openedFile.url = url }
+                }
                 // App に置いた @AppStorage では、ダークの後に別の外観を選んでも画面がダークのまま変わらなかったので、ビューの中で読む
                 .modifier(AppearanceModifier())
                 .defaultAppStorage(Self.appStorage)

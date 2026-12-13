@@ -82,8 +82,6 @@ struct AppSettingsForm: View {
     @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
     @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
     @AppStorage(SettingsKey.setTrailing) private var setTrailing = SetTrailing.initial
-    @State private var document: CSVDocument?
-    @State private var isExporting = false
 
     private var columns: Set<HistoryColumn> { HistoryColumn.decode(columnsRaw) }
 
@@ -148,13 +146,11 @@ struct AppSettingsForm: View {
                 ShareLink(item: RecordShare(database: database, exerciseId: nil), preview: SharePreview("筋トレの記録")) {
                     Text("記録を共有")
                 }
-                Button("データを書き出す (CSV)", action: export)
+                let csv = CSVFile.records(database)
+                ShareLink(item: csv, preview: SharePreview("\(csv.name).csv")) {
+                    Text("データを書き出す (CSV)")
+                }
                 NavigationLink("データを読み込む (CSV)") { CSVImportView() }
-            }
-        }
-        .fileExporter(isPresented: $isExporting, document: document, contentType: .commaSeparatedText, defaultFilename: "workout-log") { result in
-            if case .failure(let error) = result {
-                print("CSV を書き出せない: \(error)")
             }
         }
     }
@@ -194,15 +190,6 @@ struct AppSettingsForm: View {
                 path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
                 path.closeSubpath()
             }
-        }
-    }
-
-    private func export() {
-        do {
-            document = CSVDocument(text: try database.reader.read(CSVExport.make))
-            isExporting = true
-        } catch {
-            print("CSV を作れない: \(error)")
         }
     }
 }

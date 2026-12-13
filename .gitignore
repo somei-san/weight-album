@@ -11,3 +11,6 @@ DerivedData/
 # scripts/test.sh と CI のビルドの出力
 build/
 .swiftpm/
+
+# project.yml の info から生成する
+WorkoutLog/Info.plist

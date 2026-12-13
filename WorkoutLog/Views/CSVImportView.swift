@@ -1,11 +1,14 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// CSV の読み込み。ファイルを選ぶ前に列の書き方を見せ、読み込む前に足す内容を確かめさせる
+/// CSV の読み込み。ファイルを選ぶ前に列の書き方を見せ、読み込む前に足す内容を確かめさせる。
+/// ほかのアプリから「このアプリで開く」で渡された CSV は、開いたらすぐに読む（#138）
 struct CSVImportView: View {
     @Environment(\.appDatabase) private var database
+    /// ほかのアプリから渡された CSV。設定から開いたときは nil
+    var openedURL: URL?
     @State private var isImporting = false
-    @State private var isExportingSample = false
+    @State private var hasLoadedOpened = false
     @State private var problems: [CSVImport.Problem] = []
     @State private var pending: Pending?
     @State private var message: String?
@@ -31,6 +34,10 @@ struct CSVImportView: View {
 
     var body: some View {
         Form {
+            // ほかのアプリから開いたときは、読めなかった理由を画面の下まで送らずに見せるため、結果を上に出す
+            if openedURL != nil {
+                result
+            }
             Section {
                 Text("書き出す CSV と同じ列の CSV を読み込み、今ある記録に足します。同じ種目に同じ日付と時刻の記録が既にあれば、その記録は読み込みません。日付と時刻は、この端末のタイムゾーンの時刻として読みます。")
                     .font(.callout)
@@ -52,33 +59,28 @@ struct CSVImportView: View {
                         .fixedSize()
                         .padding(.vertical, 4)
                 }
-                Button("見本の CSV を書き出す") { isExportingSample = true }
-                    .fileExporter(isPresented: $isExportingSample, document: CSVDocument(text: CSVImport.sample), contentType: .commaSeparatedText, defaultFilename: "workout-log-sample") { result in
-                        if case .failure(let error) = result {
-                            print("見本の CSV を書き出せない: \(error)")
-                        }
-                    }
+                // 見本は、ほかのアプリの記録と一緒に AI のアプリへ渡して、この形に整えてもらうのにも使う
+                ShareLink(item: CSVFile.sample, preview: SharePreview("\(CSVFile.sample.name).csv")) {
+                    Text("見本の CSV を書き出す")
+                }
             }
             Section {
                 Button("ファイルを選んで読み込む") { isImporting = true }
-                    .fileImporter(isPresented: $isImporting, allowedContentTypes: [.commaSeparatedText, .plainText], onCompletion: load)
+                    .fileImporter(isPresented: $isImporting, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+                        do {
+                            load(try result.get())
+                        } catch {
+                            problems = []
+                            message = "ファイルを読めません: \(error.localizedDescription)"
+                        }
+                    }
             } footer: {
-                if let message {
+                if openedURL == nil, let message {
                     Text(message)
                 }
             }
-            if !problems.isEmpty {
-                Section {
-                    ForEach(problems, id: \.self) { problem in
-                        Text(problem.text)
-                            .font(.footnote)
-                    }
-                } header: {
-                    Text("読み込めない行があります(\(problems.count))")
-                        .foregroundStyle(.red)
-                } footer: {
-                    Text("どの行も読み込んでいません。直してから、もう一度読み込みます。")
-                }
+            if openedURL == nil {
+                result
             }
         }
         .navigationTitle("CSV の読み込み")
@@ -88,18 +90,50 @@ struct CSVImportView: View {
                 save(pending.records)
             }
         }
+        .task {
+            // 読んだら受け取り用のファイルを消すので、もう一度出たときに読み直さない
+            guard let openedURL, !hasLoadedOpened else { return }
+            hasLoadedOpened = true
+            load(openedURL)
+        }
     }
 
-    private func load(_ result: Result<URL, any Error>) {
+    /// 読めなかった行と、読み込んだ結果
+    @ViewBuilder private var result: some View {
+        if openedURL != nil, let message {
+            Section {
+                Text(message)
+            }
+        }
+        if !problems.isEmpty {
+            Section {
+                ForEach(problems, id: \.self) { problem in
+                    Text(problem.text)
+                        .font(.footnote)
+                }
+            } header: {
+                Text("読み込めない行があります(\(problems.count))")
+                    .foregroundStyle(.red)
+            } footer: {
+                Text("どの行も読み込んでいません。直してから、もう一度読み込みます。")
+            }
+        }
+    }
+
+    private func load(_ url: URL) {
         problems = []
         message = nil
         do {
-            let url = try result.get()
             let accessing = url.startAccessingSecurityScopedResource()
             defer {
                 if accessing { url.stopAccessingSecurityScopedResource() }
             }
-            switch CSVImport.records(try Data(contentsOf: url)) {
+            let data = try Data(contentsOf: url)
+            // ほかのアプリから渡されたファイルは、このアプリの受け取り用のフォルダに写したものなので、読んだら消す
+            if url.deletingLastPathComponent().lastPathComponent.hasSuffix("Inbox") {
+                try? FileManager.default.removeItem(at: url)
+            }
+            switch CSVImport.records(data) {
             case .failure(let failure):
                 problems = failure.problems
             case .success(let records):

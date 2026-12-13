@@ -11,6 +11,7 @@ struct HistoryView: View {
     @State private var exercise: Exercise?
     @State private var summaries: [RecordSummary] = []
     @State private var isShowingSettings = false
+    @Environment(OpenedFile.self) private var openedFile: OpenedFile?
     @AppStorage(SettingsKey.historyColumns) private var columnsRaw = HistoryColumn.initialRaw
     /// 削除の確認を出している 1 回の記録
     @State private var deleting: RecordSummary?
@@ -80,6 +81,10 @@ struct HistoryView: View {
         }
         .sheet(isPresented: $isShowingSettings) {
             SettingsSheet(exercise: exercise)
+        }
+        // ほかのアプリから CSV を渡されたら、ホームが読み込みのシートを出せるように閉じる
+        .onChange(of: openedFile?.url) { _, url in
+            if url != nil { isShowingSettings = false }
         }
         .confirmationDialog(deleteTitle, isPresented: isConfirmingDelete, titleVisibility: .visible, presenting: deleting) { summary in
             Button("記録を削除", role: .destructive) { delete(summary.record) }

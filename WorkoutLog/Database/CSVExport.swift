@@ -1,6 +1,6 @@
+import CoreTransferable
 import Foundation
 import GRDB
-import SwiftUI
 import UniformTypeIdentifiers
 
 /// すべてのセットを、1 セット 1 行の CSV にする。
@@ -51,22 +51,45 @@ enum CSVExport {
     }
 }
 
-/// 書き出す CSV のファイル
-struct CSVDocument: FileDocument {
-    static let readableContentTypes: [UTType] = [.commaSeparatedText]
+/// 共有シートに渡す CSV のファイル。共有先を選んだときに中身を作る。
+/// 画面を出すたびに全部の記録を読まないようにするため。
+/// 共有シートにすると、ファイルへの保存(Dropbox なども含む)・AirDrop・メール・Numbers などを一度に選べる（#138）
+struct CSVFile: Transferable, Sendable {
+    /// 拡張子を除いたファイル名
+    let name: String
+    let make: @Sendable () async throws -> String
 
-    var text: String
-
-    init(text: String) {
-        self.text = text
+    /// 全部の記録。ファイル名に今日の日付を入れ、いつ書き出したものか分かるようにする
+    static func records(_ database: AppDatabase, now: Date = .now, timeZone: TimeZone = .current) -> CSVFile {
+        CSVFile(name: recordsName(now: now, timeZone: timeZone)) {
+            try await database.reader.read { db in try CSVExport.make(db) }
+        }
     }
 
-    init(configuration: ReadConfiguration) throws {
-        text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
+    /// 読み込む CSV の見本
+    static let sample = CSVFile(name: "workout-log-sample") { CSVImport.sample }
+
+    /// 「workout-log-2026-12-13」の形。並べたときに日付の順になるよう、年月日をハイフンでつなぐ
+    static func recordsName(now: Date, timeZone: TimeZone) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let day = calendar.dateComponents([.year, .month, .day], from: now)
+        return String(format: "workout-log-%04d-%02d-%02d", day.year!, day.month!, day.day!)
     }
 
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        // Excel で開いたときに文字化けしないよう、UTF-8 の BOM を付ける
-        FileWrapper(regularFileWithContents: Data("\u{FEFF}".utf8) + Data(text.utf8))
+    /// Excel で開いたときに文字化けしないよう、UTF-8 の BOM を付ける
+    static func data(_ text: String) -> Data {
+        Data("\u{FEFF}".utf8) + Data(text.utf8)
+    }
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { (file: CSVFile) in
+            // 書き出すたびに別のフォルダにする。前に共有したファイルを、共有先が読み終わる前に上書きしないため
+            let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appending(path: "\(file.name).csv")
+            try data(try await file.make()).write(to: url)
+            return SentTransferredFile(url)
+        }
     }
 }

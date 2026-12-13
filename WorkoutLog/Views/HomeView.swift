@@ -32,6 +32,9 @@ struct HomeView: View {
     @State private var showsHidden = false
     @State private var editing: Exercise?
     @State private var deleting: Exercise?
+    @Environment(OpenedFile.self) private var openedFile: OpenedFile?
+    /// ほかのアプリから渡されて、読み込みのシートで読んでいる CSV
+    @State private var importing: ImportingFile?
     @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
     @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
     /// 検索欄に打った文字。空ならすべての種目を出す
@@ -150,6 +153,21 @@ struct HomeView: View {
             .sheet(item: $deleting) { exercise in
                 ExerciseDeleteView(exercise: exercise)
             }
+            .sheet(item: $importing) { file in
+                NavigationStack {
+                    CSVImportView(openedURL: file.url)
+                        .toolbar {
+                            // 読み込むかは中の確かめるシートで決めるので、このシートは✓で閉じる
+                            ConfirmToolbarItem("閉じる") { importing = nil }
+                        }
+                }
+                // 設定のシートと同じく、閉じるのは右上の✓だけにする
+                .interactiveDismissDisabled()
+            }
+        }
+        .onChange(of: openedFile?.url) { _, url in
+            guard let url else { return }
+            openCSV(url)
         }
         // 検索欄を消したら、打っていた文字も消して、すべての種目を出す
         .onChange(of: showsSearch) {
@@ -325,6 +343,23 @@ struct HomeView: View {
         }
     }
 
+    /// ほかのアプリから渡された CSV の、読み込みのシートを出す。
+    /// 出ているシートを閉じ終えてから出す。シートが出ている間に別のシートを出そうとすると、出ないため。
+    /// 種目の履歴や記録の画面にいるときは、その画面が自分のシートを閉じる(OpenedFile)
+    private func openCSV(_ url: URL) {
+        let mayPresent = isAdding || isShowingSettings || editing != nil || deleting != nil || importing != nil || !path.isEmpty
+        isAdding = false
+        isShowingSettings = false
+        editing = nil
+        deleting = nil
+        importing = nil
+        Task {
+            if mayPresent { try? await Task.sleep(for: .milliseconds(600)) }
+            importing = ImportingFile(url: url)
+            openedFile?.url = nil
+        }
+    }
+
     private var rule: SortRule { mode == .all ? sortAll : sortPart }
 
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
@@ -485,4 +520,10 @@ private struct CardGrid: Layout {
         let unit = (width - spacing * (total - 1)) / total
         return unit * CGFloat(units) + spacing * CGFloat(units - 1)
     }
+}
+
+/// ほかのアプリから渡された CSV。シートを出すたびに別のものとして扱う
+private struct ImportingFile: Identifiable {
+    let id = UUID()
+    let url: URL
 }

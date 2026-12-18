@@ -18,14 +18,14 @@ struct NumberInputTests {
     }
 
     @Test func 欄ごとの最大の桁数を超えた数字は落とす() {
-        // 重さは整数 4 桁・小数 2 桁
-        #expect(NumberInput.weight("9999.99") == "9999.99")
-        #expect(NumberInput.weight("12345") == "1234")
+        // 重さは整数 3 桁・小数 2 桁
+        #expect(NumberInput.weight("999.99") == "999.99")
+        #expect(NumberInput.weight("1234") == "123")
         #expect(NumberInput.weight("102.255") == "102.25")
-        #expect(NumberInput.weight("0975") == "0975")
-        // 回数は 3 桁
-        #expect(NumberInput.reps("999") == "999")
-        #expect(NumberInput.reps("1000") == "100")
+        #expect(NumberInput.weight("095.5") == "095.5")
+        // 回数は 2 桁
+        #expect(NumberInput.reps("99") == "99")
+        #expect(NumberInput.reps("100") == "10")
         // RPE は整数 2 桁・小数 1 桁
         #expect(NumberInput.rpe("10") == "10")
         #expect(NumberInput.rpe("100") == "10")

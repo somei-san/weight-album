@@ -747,7 +747,7 @@ struct RecordView: View {
             result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits)
         case .reps:
             guard exercise.fixesRepsDigits else { return }
-            result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.repsDigits, fraction: 0)
+            result = NumberInput.fixedDigits(old: old, new: new, integer: min(exercise.repsDigits, NumberInput.Limit.reps), fraction: 0)
         case .intensity:
             return
         }

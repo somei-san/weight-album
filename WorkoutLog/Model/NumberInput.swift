@@ -3,11 +3,11 @@ import Foundation
 /// 記録の入力欄に入れられる文字だけを残す
 enum NumberInput {
     /// 欄ごとに打てる最大の桁数（#140）。超えて打った数字は受け付けない。
-    /// 重さは 9999.99、回数は 999、RPE は 10.0、RIR は 99 まで打てる。
-    /// #104 の「規定の桁数で次の欄へ」で先頭に 0 を足して打つ使い方（「095」）も収まる
+    /// 重さは 999.99、回数は 99、RPE は 10.0、RIR は 99 まで打てる。
+    /// #104 の「規定の桁数で次の欄へ」も、この桁数までしか決められない。重さを先頭に 0 を足して打つ使い方（「095」）も収まる
     enum Limit {
-        static let weight = (integer: 4, fraction: 2)
-        static let reps = 3
+        static let weight = (integer: 3, fraction: 2)
+        static let reps = 2
         static let rpe = (integer: 2, fraction: 1)
         static let rir = 2
     }

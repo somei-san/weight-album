@@ -245,7 +245,8 @@ func bitmap(width: Int, height: Int, opaque: Bool) -> CGContext {
 let appIconDumbbell: [CGPath] = {
     let bar: CGFloat = 10, gap: CGFloat = 2.5, inner: CGFloat = 20
     let plates: [(width: CGFloat, height: CGFloat)] = [(17, 57), (14, 37)]
-    var paths = [roundRect(50 - inner, 50 - bar / 2, inner * 2, bar, 3)]
+    // 持ち手の端の丸みが重りとの境目で欠けて見えないよう、持ち手は重りの中まで少し伸ばす
+    var paths = [roundRect(50 - inner - 2, 50 - bar / 2, (inner + 2) * 2, bar, 3)]
     var x = inner
     for plate in plates {
         let r = plate.width * 0.3

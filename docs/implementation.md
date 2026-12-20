@@ -94,8 +94,9 @@ App アイコンと部位の形は、`scripts/make-icons.swift` が CoreGraphics
   - 無料のアカウントでは、入れたアプリが 7 日で起動できなくなり、Xcode から入れ直す([Apple Developer Forums](https://developer.apple.com/forums/thread/71283) の回答による。Apple の公式ドキュメントでは確かめていない)。
   - 7 日は、入れた日ではなく、署名のプロファイル(`~/Library/Developer/Xcode/UserData/Provisioning Profiles`)を作った日から数える。Xcode は期限の切れていないプロファイルを使い回すので、入れ直すだけでは期限が延びない(2026-12-09 に、11/30 に作ったプロファイルで 12/7 に入れたアプリが 12/8 に起動できなくなった)。
   - コマンドラインの `xcodebuild` はプロファイルを作れず、`No Accounts` で落ちる。開いている Xcode は、プロファイルを消すとすぐ作り直す(2026-12-09 に確認)。
-- 定期的に入れる: `scripts/schedule-install.sh` で launchd に登録すると、Mac が 6 時間おきに `scripts/install-device.sh --auto` を回し、前に入れてから 2 日たっていて main が変わっていれば、main の最新をビルドして iPhone に入れる。署名の期限まで 2 日を切ったら、main が変わっていなくても、プロファイルを消して Xcode を裏で開き、作り直させてから入れ直す。有料の Apple Developer Program に入るまでは TestFlight を使えないので、この方法にしている。
-  - Mac にログインしていて起きていること、iPhone が USB でつながっているか、Mac とペアリング済みで同じ Wi-Fi にいることが要る。iPhone は一覧で unavailable と出ていても、同じ Wi-Fi にいてロックが外れていれば入る。入れられなかった回は、次の回に入れ直す。署名の期限が近いのに入れられなかったときだけ、Mac に通知を出す。
+- 定期的に入れる: `scripts/schedule-install.sh` で launchd に登録すると、Mac が 6 時間おきに `scripts/install-device.sh --auto` を回し、前に入れてから 1 日たっていれば、main が変わっていなくても main の最新をビルドして iPhone に入れる。毎日入れるのは、「最後に入れた日」だけで止まっていないかを見張れるようにするため。署名の期限まで 2 日を切ったら、main が変わっていなくても、プロファイルを消して Xcode を裏で開き、作り直させてから入れ直す。有料の Apple Developer Program に入るまでは TestFlight を使えないので、この方法にしている。
+  - Mac にログインしていて起きていること、iPhone が USB でつながっているか、Mac とペアリング済みで同じ Wi-Fi にいることが要る。iPhone は一覧で unavailable と出ていても、同じ Wi-Fi にいてロックが外れていれば入る。入れられなかった回は、次の回に入れ直す。署名の期限が近いのに入れられなかったときと、前に入れてから 5 日たったときだけ、Mac に通知を出す。
+  - 止まっていたら知らせる: 入れるたびに、入れた時刻と署名の期限を、GitHub のリポジトリの変数 `LAST_DEVICE_INSTALL` に `gh` で書く(Mac で `gh auth login` 済みのこと)。GitHub Actions の `install-watch` が毎日 9:00(日本時間)にこれを見て、5 日入れられていないか、署名の期限まで 2 日を切っていたら、@ 付きの issue を立てて知らせる(GitHub のアプリで iPhone に届く)。入れられたら issue を閉じる。Mac がスリープしたままだと Mac は何も知らせられないので、見張りを Mac の外に置いた。
   - 署名は Xcode にサインインしているアカウントで行う。手元の作業中のブランチには触らず、main を `~/Library/Caches/workout-log-device` に取ってビルドする。
   - launchd は、手元で checkout しているブランチのファイルではなく、`origin/main` の `scripts/install-device.sh` を読んで回す。手元で別のブランチを作業中でも、main で直したスクリプトが効く。
 

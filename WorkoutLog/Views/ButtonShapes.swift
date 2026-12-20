@@ -75,13 +75,15 @@ struct ConfirmToolbarItem: ToolbarContent {
 
     var body: some ToolbarContent {
         if #available(iOS 26.0, *) {
+            // ツールバーに任せると、確定の位置の✓は緑のベタ塗りになり、ほかの位置では✓の色が付かない。
+            // そこで枠は消して、自前のガラスの丸に緑の✓を置く
             ToolbarItem(placement: placement) {
                 Button(title, systemImage: "checkmark", action: action)
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(isDisabled ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint))
+                    .buttonStyle(ConfirmCircleButtonStyle())
                     .disabled(isDisabled)
                     .accessibilityIdentifier(identifier)
             }
+            .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: placement) {
                 Button(title, action: action)
@@ -90,6 +92,23 @@ struct ConfirmToolbarItem: ToolbarContent {
                     .accessibilityIdentifier(identifier)
             }
         }
+    }
+}
+
+/// ガラスの丸に、アクセントの色の✓。縁は付けず、✓の太さも「‹」「×」に近づける（#154）。押せないときは✓を薄い灰色にする
+@available(iOS 26.0, *)
+private struct ConfirmCircleButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+            .frame(width: 44, height: 44)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.circle)
     }
 }
 

@@ -7,9 +7,10 @@
 #                                      - 署名の期限まで 2 日を切った
 #                                      - 前に入れてから 1 日たった(main が変わっていなくても入れる)
 #
-# 入れられたら、入れた日時と署名の期限を GitHub のリポジトリの変数 LAST_DEVICE_INSTALL に書く。
-# GitHub Actions の install-watch が毎日これを見て、5 日入れられていないか、署名の期限が近いときに issue で知らせる。
-# Mac がスリープしたままでも知らせが届くよう、見張りは Mac の外に置いている。書くのには gh を使う(gh auth login 済みのこと)
+# 入れられたら、入れた日時と署名の期限を、GitHub の device-status ブランチの last-install.txt に書く。
+# クラウドの Claude の定期タスクが毎朝これを読み、5 日入れられていないか、署名の期限が近いときに通知する。
+# Mac がスリープしたままでも知らせが届くよう、見張りは Mac の外に置いている。書くのには gh を使う(gh auth login 済みのこと)。
+# main は直接 push できないので、別のブランチに書く。ブランチが無ければ作る
 #
 # 無料のアカウントで署名したアプリは、署名のプロファイルを作ってから 7 日で起動できなくなる。
 # 入れた日からではないので、入れ直しても、Xcode が前のプロファイルを使い回すと期限は延びない。
@@ -140,13 +141,19 @@ echo "$now $head" > "$state"
 expires=$(profile_value ExpirationDate)
 log "入れた(署名の期限は $expires)"
 
-# 見張り(.github/workflows/install-watch.yml)のために、入れた日時と署名の期限を GitHub に書く。書けなくても入れたことは変わらないので、止めない
-expiry=$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$expires" +%s)
-variables="repos/somei-san/workout-log/actions/variables"
-if gh api -X PATCH "$variables/LAST_DEVICE_INSTALL" -f value="$now $expiry" >/dev/null 2>&1 ||
-  gh api -X POST "$variables" -f name=LAST_DEVICE_INSTALL -f value="$now $expiry" >/dev/null 2>&1; then
+# 見張りのために、入れた時刻・署名の期限(どちらも UNIX 時刻)・入れたコミットを GitHub に書く。書けなくても入れたことは変わらないので、止めない
+record() {
+  local api=repos/somei-san/workout-log branch=device-status file=last-install.txt sha
+  gh api "$api/branches/$branch" >/dev/null 2>&1 ||
+    gh api "$api/git/refs" -f ref="refs/heads/$branch" -f sha="$head" >/dev/null || return 1
+  sha=$(gh api "$api/contents/$file?ref=$branch" --jq .sha 2>/dev/null || true)
+  gh api -X PUT "$api/contents/$file" -f branch="$branch" -f message="iPhone に入れた($expires まで)" \
+    -f content="$(printf '%s %s %s\n' "$now" "$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$expires" +%s)" "$head" | base64)" \
+    ${sha:+-f sha="$sha"} >/dev/null
+}
+if record 2>/dev/null; then
   log "入れたことを GitHub に書いた"
 else
-  log "入れたことを GitHub に書けなかった(gh が無いか、gh auth login していない)。5 日たつと、入れられていないと issue で知らされる"
+  log "入れたことを GitHub に書けなかった(gh が無いか、gh auth login していない)。5 日たつと、入れられていないと通知が来る"
 fi
 notify "最新のビルドを iPhone に入れました"

@@ -51,8 +51,9 @@ extension View {
     }
 }
 
-/// シートの右上の「保存して閉じる」ボタン。左上の×（保存せずに閉じる）と見た目で分けるため、✓と丸い縁をアクセントの色で描く。
-/// 塗りつぶすと目立ちすぎるので、記録の画面の「次へ」と同じく、地は塗らずに色を線にだけ使う。
+/// シートの右上の「保存して閉じる」ボタン。左上の×（保存せずに閉じる）と見た目で分けるため、✓をアクセントの色で描く。
+/// 丸は×や「‹」と同じツールバーのガラスの丸のまま。以前は丸い縁もアクセントの色で描いていたが、
+/// 太い✓と緑の縁が圧迫感を与えたので、色は✓だけにした（#154）
 /// 名前（読み上げと UI テストで使う）は「追加」「完了」など、今までの文字のまま渡す。
 /// 記録の画面では、左上の「‹」の代わりに置く（入れたセットはその場で保存しているので、戻るのも「保存して戻る」になる）
 struct ConfirmToolbarItem: ToolbarContent {
@@ -61,40 +62,26 @@ struct ConfirmToolbarItem: ToolbarContent {
     var placement: ToolbarItemPlacement = .confirmationAction
     /// UI テストで探す名前。記録の画面では、ほかの画面の「‹」と同じ「BackButton」にして、戻る手順をそろえる
     var identifier = ""
-    /// 記録の画面の左上用。縁を付けず、OS の「‹」と同じガラスの丸と同じ太さで、✓の色だけアクセントにする。
-    /// 緑の縁と太い✓では、控えめな記録の画面で圧迫感があったため（#154）
-    var quiet = false
     let action: () -> Void
 
     init(_ title: LocalizedStringKey, isDisabled: Bool = false, placement: ToolbarItemPlacement = .confirmationAction,
-         identifier: String = "", quiet: Bool = false, action: @escaping () -> Void) {
+         identifier: String = "", action: @escaping () -> Void) {
         self.title = title
         self.isDisabled = isDisabled
         self.placement = placement
         self.identifier = identifier
-        self.quiet = quiet
         self.action = action
     }
 
     var body: some ToolbarContent {
-        if #available(iOS 26.0, *), quiet {
-            // ツールバーの枠（「‹」と同じガラスの丸）をそのまま使い、✓だけアクセントの色にする
+        if #available(iOS 26.0, *) {
             ToolbarItem(placement: placement) {
                 Button(title, systemImage: "checkmark", action: action)
                     .labelStyle(.iconOnly)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(isDisabled ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint))
                     .disabled(isDisabled)
                     .accessibilityIdentifier(identifier)
             }
-        } else if #available(iOS 26.0, *) {
-            // ツールバーの枠には縁を描けないので、枠は消して、自前のガラスの丸に縁を描く
-            ToolbarItem(placement: placement) {
-                Button(title, systemImage: "checkmark", action: action)
-                    .buttonStyle(ConfirmCircleButtonStyle())
-                    .disabled(isDisabled)
-                    .accessibilityIdentifier(identifier)
-            }
-            .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: placement) {
                 Button(title, action: action)
@@ -103,25 +90,6 @@ struct ConfirmToolbarItem: ToolbarContent {
                     .accessibilityIdentifier(identifier)
             }
         }
-    }
-}
-
-/// ガラスの丸に、アクセントの色の✓と細い縁。押せないときは✓も縁も薄い灰色にする
-@available(iOS 26.0, *)
-private struct ConfirmCircleButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let color = isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary)
-        configuration.label
-            .labelStyle(.iconOnly)
-            .font(.system(size: 19, weight: .semibold))
-            .foregroundStyle(color)
-            .frame(width: 44, height: 44)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .overlay(Circle().strokeBorder(color, lineWidth: 1.5))
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .contentShape(.circle)
     }
 }
 

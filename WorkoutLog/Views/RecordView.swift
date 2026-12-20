@@ -173,7 +173,7 @@ struct RecordView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         // 入れたセットとメモはその場で保存しているが、「‹」では残るのか不安になるので、今日の記録の左上は「保存して戻る」の「✓」にする（#137）。
-        // シートの「保存して閉じる」と同じ見た目。左端から右へなぞって戻るのは今までどおり（ButtonShapes.swift）。
+        // 縁は付けず、「‹」と同じガラスの丸に緑の✓だけを置く（#154。緑の縁と太い✓は圧迫感があった）。左端から右へなぞって戻るのは今までどおり（ButtonShapes.swift）。
         // ただし、まだセットもメモも保存していない（戻ると何も残らない）間は「‹」のままにし、最初に保存した時点で「✓」に変える。
         // 「✓」が出ていれば記録が残っている、と見て分かるようにするため。
         // 過去の記録は、見るだけのときは何も変えないので「‹」のまま。編集中は右上の「✓」（完了）で編集を終えさせ、
@@ -181,7 +181,7 @@ struct RecordView: View {
         .navigationBarBackButtonHidden(model.isPast ? model.isEditing : hasSavedRecord)
         .toolbar {
             if !model.isPast && hasSavedRecord {
-                ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton") {
+                ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton", quiet: true) {
                     focus = nil
                     dismiss()
                 }

@@ -61,19 +61,32 @@ struct ConfirmToolbarItem: ToolbarContent {
     var placement: ToolbarItemPlacement = .confirmationAction
     /// UI テストで探す名前。記録の画面では、ほかの画面の「‹」と同じ「BackButton」にして、戻る手順をそろえる
     var identifier = ""
+    /// 記録の画面の左上用。縁を付けず、OS の「‹」と同じガラスの丸と同じ太さで、✓の色だけアクセントにする。
+    /// 緑の縁と太い✓では、控えめな記録の画面で圧迫感があったため（#154）
+    var quiet = false
     let action: () -> Void
 
     init(_ title: LocalizedStringKey, isDisabled: Bool = false, placement: ToolbarItemPlacement = .confirmationAction,
-         identifier: String = "", action: @escaping () -> Void) {
+         identifier: String = "", quiet: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.isDisabled = isDisabled
         self.placement = placement
         self.identifier = identifier
+        self.quiet = quiet
         self.action = action
     }
 
     var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), quiet {
+            // ツールバーの枠（「‹」と同じガラスの丸）をそのまま使い、✓だけアクセントの色にする
+            ToolbarItem(placement: placement) {
+                Button(title, systemImage: "checkmark", action: action)
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.tint)
+                    .disabled(isDisabled)
+                    .accessibilityIdentifier(identifier)
+            }
+        } else if #available(iOS 26.0, *) {
             // ツールバーの枠には縁を描けないので、枠は消して、自前のガラスの丸に縁を描く
             ToolbarItem(placement: placement) {
                 Button(title, systemImage: "checkmark", action: action)

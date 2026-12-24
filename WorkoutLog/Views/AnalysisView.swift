@@ -52,7 +52,10 @@ struct AnalysisView: View {
 
     struct Point: Identifiable {
         var summary: RecordSummary
+        /// 線の上の値
         var value: Double
+        /// その 1 回の記録の値。「記録ごと」では value と同じ
+        var recorded: Double
 
         var id: Int64? { summary.id }
         var date: Date { summary.record.performedAt }
@@ -130,15 +133,16 @@ struct AnalysisView: View {
             ContentUnavailableView("この期間の記録はありません", systemImage: "chart.xyaxis.line")
         } else {
             Chart {
+                // 代表線では、1 回ごとの記録を薄い灰色の点で残す。線が隠れないよう、線より先に描いて後ろに置く
+                ForEach(points) { point in
+                    PointMark(x: .value("日付", point.date), y: .value(metric.label, display == .trend ? point.recorded : point.value))
+                        .symbolSize(Self.symbolSize(count: points.count))
+                        .foregroundStyle(display == .trend ? Color.gray.opacity(0.55) : Color.accentColor)
+                }
                 ForEach(points) { point in
                     LineMark(x: .value("日付", point.date), y: .value(metric.label, point.value))
                         .interpolationMethod(display == .trend ? .monotone : .linear)
                         .lineStyle(StrokeStyle(lineWidth: display == .trend ? 2 : 1.5, lineCap: .round, lineJoin: .round))
-                    // 代表線は線だけを見せる。1 件だけのときは線が引けず何も見えなくなるので、点を出す
-                    if display != .trend || points.count == 1 {
-                        PointMark(x: .value("日付", point.date), y: .value(metric.label, point.value))
-                            .symbolSize(Self.symbolSize(count: points.count))
-                    }
                 }
                 if let selected = nearest(points) {
                     RuleMark(x: .value("日付", selected.date))
@@ -186,7 +190,7 @@ struct AnalysisView: View {
         case .movingAverage: raw.indices.map { average(raw[max(0, $0 - 4)...$0]) }
         case .trend: trend(raw, dates: summaries.map(\.record.performedAt), visibleCount: visible.count)
         }
-        return visible.map { Point(summary: summaries[$0], value: values[$0]) }
+        return visible.map { Point(summary: summaries[$0], value: values[$0], recorded: raw[$0]) }
     }
 
     /// 代表線の値。前後の記録の中央値を取って外れ値の影響を除き、その段差を前後の平均でならす

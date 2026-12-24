@@ -39,12 +39,13 @@ struct AnalysisView: View {
     }
 
     enum Display: String, CaseIterable {
-        case raw, movingAverage
+        case raw, movingAverage, trend
 
         var label: String {
             switch self {
             case .raw: "記録ごと"
             case .movingAverage: "移動平均"
+            case .trend: "代表線"
             }
         }
     }
@@ -131,7 +132,13 @@ struct AnalysisView: View {
             Chart {
                 ForEach(points) { point in
                     LineMark(x: .value("日付", point.date), y: .value(metric.label, point.value))
-                    PointMark(x: .value("日付", point.date), y: .value(metric.label, point.value))
+                        .interpolationMethod(display == .trend ? .monotone : .linear)
+                        .lineStyle(StrokeStyle(lineWidth: display == .trend ? 2 : 1.5, lineCap: .round, lineJoin: .round))
+                    // 代表線は線だけを見せる。1 件だけのときは線が引けず何も見えなくなるので、点を出す
+                    if display != .trend || points.count == 1 {
+                        PointMark(x: .value("日付", point.date), y: .value(metric.label, point.value))
+                            .symbolSize(Self.symbolSize(count: points.count))
+                    }
                 }
                 if let selected = nearest(points) {
                     RuleMark(x: .value("日付", selected.date))
@@ -164,19 +171,53 @@ struct AnalysisView: View {
         Self.points(summaries, metric: metric, range: range, display: display, today: .today())
     }
 
-    /// 期間の中の点。summaries は古い順。移動平均は、期間より前の記録も含めた直近 5 回で求める
+    /// 点の面積（pt²）。点が多いと隣と重なって線が隠れるので、小さくする
+    nonisolated static func symbolSize(count: Int) -> CGFloat {
+        count > 60 ? 6 : 18
+    }
+
+    /// 期間の中の点。summaries は古い順。移動平均と代表線は、期間より前の記録も含めて求める
     nonisolated static func points(_ summaries: [RecordSummary], metric: Metric, range: Range, display: Display, today: LocalDay) -> [Point] {
-        let values = summaries.map { metric.value($0) ?? 0 }
-        let all = summaries.indices.map { i in
-            let value = switch display {
-            case .raw: values[i]
-            case .movingAverage: values[max(0, i - 4)...i].reduce(0, +) / Double(min(i + 1, 5))
-            }
-            return Point(summary: summaries[i], value: value)
+        let since = range == .all ? nil : today.start(ofLastMonths: range.rawValue)
+        let visible = summaries.indices.filter { i in since.map { summaries[i].record.day >= $0 } ?? true }
+        let raw = summaries.map { metric.value($0) ?? 0 }
+        let values = switch display {
+        case .raw: raw
+        case .movingAverage: raw.indices.map { average(raw[max(0, $0 - 4)...$0]) }
+        case .trend: trend(raw, dates: summaries.map(\.record.performedAt), visibleCount: visible.count)
         }
-        guard range != .all else { return all }
-        let since = today.start(ofLastMonths: range.rawValue)
-        return all.filter { $0.summary.record.day >= since }
+        return visible.map { Point(summary: summaries[$0], value: values[$0]) }
+    }
+
+    /// 代表線の値。前後の記録の中央値を取って外れ値の影響を除き、その段差を前後の平均でならす
+    nonisolated private static func trend(_ values: [Double], dates: [Date], visibleCount: Int) -> [Double] {
+        // 前後に何件ずつ見るか。表示する記録が多いほど広げ、長い期間でも線が細かく波打たないようにする
+        let reach = max(2, visibleCount / 40)
+        // 90 日を超えて空いたら、その前後の記録は混ぜない。休む前の値が、再開した直後の線に入り込むため
+        let maxGap: TimeInterval = 90 * 24 * 60 * 60
+        var result: [Double] = []
+        var start = 0
+        for end in values.indices.map({ $0 + 1 }) where end == values.count || dates[end].timeIntervalSince(dates[end - 1]) > maxGap {
+            let medians = smooth(Array(values[start..<end]), reach: reach, by: median)
+            result += smooth(medians, reach: reach, by: average)
+            start = end
+        }
+        return result
+    }
+
+    /// 各値を、前後 reach 件ずつを含む範囲の代表値に置き換える。端では、ある分だけで求める
+    nonisolated private static func smooth(_ values: [Double], reach: Int, by representative: (ArraySlice<Double>) -> Double) -> [Double] {
+        values.indices.map { representative(values[max(0, $0 - reach)...min(values.count - 1, $0 + reach)]) }
+    }
+
+    nonisolated private static func average(_ values: ArraySlice<Double>) -> Double {
+        values.reduce(0, +) / Double(values.count)
+    }
+
+    nonisolated private static func median(_ values: ArraySlice<Double>) -> Double {
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
     }
 
     private func nearest(_ points: [Point]) -> Point? {

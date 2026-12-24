@@ -255,6 +255,27 @@ class SnapshotTests: XCTestCase {
         snapshot("8-two-sets")
     }
 
+    /// 規定の桁数で次の欄へ移る種目の、打っている途中の桁ごとの下線（#159）
+    func testRecordFixedDigits() {
+        launch(exercises: [("ベンチプレス", "chest:fixedDigits")])
+        // testRecord と同じく、キーパッドを開く前に文字のキーボードを一度出して、キーパッドの数字の書体をそろえる
+        app.addExercise("懸垂", part: "背中")
+        app.card("ベンチプレス").tap()
+        app.buttons["新しい記録"].tap()
+        let fields = app.textFields.matching(identifier: "重さと回数")
+        XCTAssertTrue(fields.element(boundBy: 1).waitToAppear(timeout: 5))
+        let weight = fields.element(boundBy: 0), reps = fields.element(boundBy: 1)
+        app.type("09", into: weight)
+        guard weight.value as? String == "09" else { return XCTFail("重さの欄が 09 にならない: \(String(describing: weight.value))") }
+        snapshot("1-typing-weight")
+
+        // 重さを打ち切ると、欄を押し直さなくても回数の欄に入る
+        app.typeText("75")
+        app.typeText("0")
+        guard reps.value as? String == "0" else { return XCTFail("回数の欄へ移らない: \(String(describing: reps.value))") }
+        snapshot("2-typing-reps")
+    }
+
     /// 種目の履歴・記録の日付のシート・分析の画面・種目の履歴から開いた設定を、1 回の起動で続けて撮る。
     /// 画面を順に進めるので、途中で XCTFail で返るか throw すると、後の画面は撮らない
     func testHistoryAndAnalysis() throws {

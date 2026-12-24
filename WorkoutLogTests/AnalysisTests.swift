@@ -67,7 +67,10 @@ struct AnalysisTests {
 
     @Test func 代表線は1回だけの外れ値に引っぱられない() throws {
         let s = try summaries((1...9).map { (String(format: "2026-10-%02d", $0), $0 == 5 ? 1000 : 100) })
-        #expect(values(AnalysisView.points(s, metric: .maxWeight, range: .all, display: .trend, today: today)) == Array(repeating: 100, count: 9))
+        let points = AnalysisView.points(s, metric: .maxWeight, range: .all, display: .trend, today: today)
+        #expect(values(points) == Array(repeating: 100, count: 9))
+        // 後ろに出す点は、外れ値も元の記録のまま
+        #expect(points.map(\.recorded) == [100, 100, 100, 100, 1000, 100, 100, 100, 100])
     }
 
     @Test func 代表線は最後の記録が外れ値でも引っぱられない() throws {

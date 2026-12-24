@@ -138,6 +138,8 @@ jobs:
           xcrun simctl launch "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
           sleep 10
           xcrun simctl terminate "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
+          # シミュレーターの負荷が下がらずにテストが固まったことがあるので、固まったときに比べられるよう負荷を残す
+          uptime
 
       # 単体テストと UI テストの段階は、プロジェクトを開かずに、ビルドが作った xctestrun を指定して回す。
       # プロジェクトを指定すると、テストを回すたびに依存のパッケージの解決をやり直す。

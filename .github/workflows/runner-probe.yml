@@ -1,0 +1,17 @@
+# 一時的な調査用。ランナーが割り当てられるかだけを見る。調査後にブランチごと消す
+name: runner-probe
+on:
+  push:
+    branches: [claude/runner-probe]
+jobs:
+  probe:
+    name: probe (${{ matrix.label }})
+    runs-on: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [xcode-27, macos-26, macos-15, macos-latest]
+    steps:
+      - run: |
+          sw_vers
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"

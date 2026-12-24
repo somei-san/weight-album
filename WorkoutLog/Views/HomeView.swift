@@ -393,15 +393,17 @@ private struct ExerciseCardView: View {
         }
     }
 
-    /// 大と小。アイコンを左に置き、右に名前と経過日数
+    /// 大と小。アイコンを左に置き、右に名前を出す。
+    /// 大は経過日数をカードの下端に置き、名前が 1 行でも 2 行でも、横に並ぶカードと位置をそろえる（#152）
     private var wide: some View {
         HStack(spacing: size == .large ? 10 : 4) {
             PartIcon(part: card.exercise.part, size: size == .large ? 36 : 16)
-            VStack(alignment: .leading, spacing: size == .large ? 3 : 2) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(card.exercise.name)
                     .font(size == .large ? .body.bold() : .caption)
                     .lineLimit(2)
                 if size == .large {
+                    Spacer(minLength: 3)
                     Text(subtitle)
                         .font(.footnote)
                         .foregroundStyle(.secondary)

@@ -7,10 +7,20 @@
 #                                                     選んだ UI テストのクラスかテストだけ（WorkoutLogUITests/ は省ける）
 #   scripts/test.sh WorkoutLogTests WorkoutLogUITests 全部（UI テストに 30 分弱かかる）
 #
-# 見た目の回帰テストの画像を撮り直すときは、環境変数 TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed を付けて回す
+#   scripts/test.sh --record SnapshotTests/testRecord 選んだ見た目の回帰テストで、違いの出た画像を撮り直す
+#                                                     （撮り直した回のテストは落ちる）
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+if [ "${1:-}" = "--record" ]; then
+  shift
+  if [ $# -eq 0 ]; then
+    echo "--record には、撮り直すテストを付ける（例: scripts/test.sh --record SnapshotTests/testRecord）" >&2
+    exit 1
+  fi
+  export TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed
+fi
 
 tests=()
 if [ $# -eq 0 ]; then
@@ -18,6 +28,10 @@ if [ $# -eq 0 ]; then
 fi
 for name in "$@"; do
   case "$name" in
+    -*)
+      echo "知らないオプション: ${name}（--record は最初に書く）" >&2
+      exit 1
+      ;;
     WorkoutLogTests* | WorkoutLogUITests*) tests+=("-only-testing:$name") ;;
     *) tests+=("-only-testing:WorkoutLogUITests/$name") ;;
   esac

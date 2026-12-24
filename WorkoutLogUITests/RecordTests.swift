@@ -115,6 +115,36 @@ final class RecordTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["前回  20kg×8"].waitToAppear(timeout: 5), "2 回目の「新しい記録」に「前回」が出ない")
     }
 
+    func test規定の桁数を打ち切ると次の欄へ移り_残りの桁の上を押してもキーボードを閉じない() throws {
+        app.launchEmpty(exercises: [("ベンチプレス", "chest:fixedDigits")])
+        app.card("ベンチプレス").tap()
+        app.buttons["新しい記録"].tap()
+        let fields = app.textFields.matching(identifier: "重さと回数")
+        XCTAssertTrue(fields.element(boundBy: 1).waitToAppear(timeout: 5))
+        let weight = fields.element(boundBy: 0), reps = fields.element(boundBy: 1)
+
+        // 重さは整数 3 桁・小数 1 桁。打っている途中で、欄の右の、残りの桁の下線が並ぶところを押す
+        app.type("0", into: weight)
+        weight.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0)).tap()
+        XCTAssertFalse(app.keyboards.firstMatch.waitToDisappear(timeout: 2), "残りの桁の上を押すとキーボードが閉じる")
+        attachScreen("重さを打っている途中")
+
+        // 欄を押し直さずに、続けて打つ
+        app.typeText("975")
+        attachScreen("回数の欄へ移った後")
+        app.typeText("08")
+        XCTAssertEqual(weight.value as? String, "97.5")
+        XCTAssertEqual(reps.value as? String, "8")
+    }
+
+    /// 打っている途中の見た目を、テスト結果で見返せるように残す
+    private func attachScreen(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func test数字の欄は左の端を押しても_カーソルが数字の一番右に来る() throws {
         try recordOneSet()
         app.type("8", into: app.textFields["強度"])

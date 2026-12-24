@@ -469,8 +469,10 @@ struct RecordView: View {
                             digits: fixedWeightDigits)
                     .font(.title2)
                     .onChange(of: row.weight) { old, new in
-                        model.removeDisallowed(row.id, \.weight, filter: NumberInput.weight)
-                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old), new: NumberInput.weight(new))
+                        let insertsDot = (fixedWeightDigits?.fraction ?? 0) > 0
+                        let filter = insertsDot ? NumberInput.weightInsertingDot : NumberInput.weight
+                        model.removeDisallowed(row.id, \.weight, filter: filter)
+                        typeFixedDigits(.weight(row.id), \.weight, old: filter(old), new: filter(new))
                     }
                 unit("kg")
                 times

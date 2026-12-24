@@ -69,6 +69,16 @@ struct NumberInputTests {
         #expect(NumberInput.fixedDigits(old: "", new: "0", integer: 2, fraction: 0) == ("0", false))
     }
 
+    @Test func 点が自動で入る前に届いた数字は小数部に回す() {
+        #expect(NumberInput.weightInsertingDot("0975") == "097.5")
+        #expect(NumberInput.weightInsertingDot("102255") == "102.25")
+        #expect(NumberInput.weightInsertingDot("097") == "097")
+        #expect(NumberInput.weightInsertingDot("097.5") == "097.5")
+        // 「.」が入って次の欄へ移るのは、1 つずつ打ったときと同じ
+        #expect(NumberInput.fixedDigits(old: "09", new: "097.5", integer: 3, fraction: 1) == ("097.5", true))
+        #expect(NumberInput.fixedDigits(old: "097.", new: "097.5", integer: 3, fraction: 1) == ("097.5", true))
+    }
+
     @Test func 次の欄へ移るまでに残っている桁を出す() {
         // 整数 3 桁・小数 1 桁
         #expect(NumberInput.remainingDigits("", integer: 3, fraction: 1) == "000.0")

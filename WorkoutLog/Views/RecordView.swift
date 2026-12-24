@@ -469,10 +469,9 @@ struct RecordView: View {
                             digits: fixedWeightDigits)
                     .font(.title2)
                     .onChange(of: row.weight) { old, new in
-                        let insertsDot = (fixedWeightDigits?.fraction ?? 0) > 0
-                        let filter = insertsDot ? NumberInput.weightInsertingDot : NumberInput.weight
+                        let filter = weightFilter(.weight(row.id), old: old)
                         model.removeDisallowed(row.id, \.weight, filter: filter)
-                        typeFixedDigits(.weight(row.id), \.weight, old: filter(old), new: filter(new))
+                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old), new: filter(new))
                     }
                 unit("kg")
                 times
@@ -795,6 +794,13 @@ struct RecordView: View {
                 self.focus = nil
             }
         }
+    }
+
+    /// 重さの欄に入れる文字を決める処理。「.」が自動で入る欄では、「.」が入る前に届いた数字を小数部に回す。
+    /// 打っている欄だけにするのは、「前回と同じ」で写した「100」を、整数 2 桁の種目で「10.0」に分けないようにするため
+    private func weightFilter(_ field: Field, old: String) -> (String) -> String {
+        guard focus == field, let digits = fixedWeightDigits, digits.fraction > 0 else { return NumberInput.weight }
+        return { NumberInput.weightInsertingDot(old: NumberInput.weight(old), new: $0, integer: digits.integer) }
     }
 
     /// 種目で規定の桁数で打つことにしている欄で、桁を打ち切ったら「.」を足すか、「次へ」と同じく次の欄へ移る（#104）。

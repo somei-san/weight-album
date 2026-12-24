@@ -64,4 +64,29 @@ struct AnalysisTests {
         let s = try summaries([("2025-01-01", 100)])
         #expect(AnalysisView.points(s, metric: .maxWeight, range: .year1, display: .raw, today: today).isEmpty)
     }
+
+    @Test func 代表線は1回だけの外れ値に引っぱられない() throws {
+        let s = try summaries((1...9).map { (String(format: "2026-10-%02d", $0), $0 == 5 ? 1000 : 100) })
+        #expect(values(AnalysisView.points(s, metric: .maxWeight, range: .all, display: .trend, today: today)) == Array(repeating: 100, count: 9))
+    }
+
+    @Test func 代表線は最後の記録が外れ値でも引っぱられない() throws {
+        let s = try summaries((1...6).map { (String(format: "2026-10-%02d", $0), $0 == 6 ? 1000 : 100) })
+        #expect(values(AnalysisView.points(s, metric: .maxWeight, range: .all, display: .trend, today: today)) == Array(repeating: 100, count: 6))
+    }
+
+    @Test func 代表線は90日を超えて空いた前後の記録を混ぜない() throws {
+        let s = try summaries([("2026-01-01", 100), ("2026-01-08", 100), ("2026-10-01", 50), ("2026-10-08", 50)])
+        #expect(values(AnalysisView.points(s, metric: .maxWeight, range: .all, display: .trend, today: today)) == [100, 100, 50, 50])
+    }
+
+    @Test func 期間で絞っても代表線は期間より前の記録も含めて求める() throws {
+        let s = try summaries([("2026-09-01", 10), ("2026-09-08", 10), ("2026-10-10", 40)])
+        #expect(values(AnalysisView.points(s, metric: .maxWeight, range: .month1, display: .trend, today: today)) == [10])
+    }
+
+    @Test func 記録が1件だけでも代表線の値を出す() throws {
+        let s = try summaries([("2026-10-01", 100)])
+        #expect(values(AnalysisView.points(s, metric: .maxWeight, range: .all, display: .trend, today: today)) == [100])
+    }
 }

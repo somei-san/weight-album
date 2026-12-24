@@ -14,6 +14,15 @@ enum NumberInput {
 
     /// 重さの欄に入れる文字
     static func weight(_ text: String) -> String { decimal(text, integer: Limit.weight.integer, fraction: Limit.weight.fraction) }
+    /// 整数部を打ち切ると「.」が自動で入る重さの欄に入れる文字。「.」が無いまま整数部の最大の桁数を超えた数字は、落とさずに小数部に回す。
+    /// 続けて速く打つと、「.」が入る前に次の数字が届き、「0975」の「5」が落ちて 97kg になったため。
+    /// 自動で入った「.」を消してから打ち足した数字も、同じく小数部に入る
+    static func weightInsertingDot(_ text: String) -> String {
+        let text = halfwidth(text)
+        let digits = text.filter { $0.isASCII && $0.isNumber }
+        guard !text.contains("."), digits.count > Limit.weight.integer else { return weight(text) }
+        return weight(digits.prefix(Limit.weight.integer) + "." + digits.dropFirst(Limit.weight.integer))
+    }
     /// 回数の欄に入れる文字
     static func reps(_ text: String) -> String { integer(text, digits: Limit.reps) }
     /// RPE の欄に入れる文字

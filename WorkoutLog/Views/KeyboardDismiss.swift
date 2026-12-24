@@ -8,6 +8,14 @@ extension View {
     }
 }
 
+/// 押してもキーボードを閉じない範囲。入力欄の続きに見えるが、欄（UITextField）の外にある部分に重ねる
+struct KeepsKeyboard: UIViewRepresentable {
+    final class KeeperView: UIView {}
+
+    func makeUIView(context: Context) -> KeeperView { KeeperView() }
+    func updateUIView(_ uiView: KeeperView, context: Context) {}
+}
+
 /// 画面の window にタップの認識を足す。SwiftUI のタップでは、ボタンや欄の上を押したときに受け取れないため
 private struct KeyboardDismissal: UIViewRepresentable {
     func makeUIView(context: Context) -> InstallerView { InstallerView() }
@@ -33,7 +41,7 @@ private struct KeyboardDismissal: UIViewRepresentable {
             // 入力欄の中を押したときは、欄がカーソルを動かすか、その欄へ移る
             var view = touch.view
             while let current = view {
-                if current is UITextField || current is UITextView { return false }
+                if current is UITextField || current is UITextView || current is KeepsKeyboard.KeeperView { return false }
                 view = current.superview
             }
             responderAtTouch = window.flatMap(Self.firstResponder)

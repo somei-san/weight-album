@@ -128,10 +128,10 @@ App アイコンと部位の形は、`scripts/make-icons.swift` が CoreGraphics
 - 意図して見た目を変えたときは、手元で違いの出た画像を撮り直してコミットする。
 
   ```sh
-  TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed scripts/test.sh SnapshotTests/testRecord DarkLargeTextSnapshotTests/testRecord
+  scripts/test.sh --record SnapshotTests/testRecord DarkLargeTextSnapshotTests/testRecord
   ```
 
-  画面を足したときは、環境変数を付けずに回しても、基準の画像が無い画面だけが記録される（記録した回のテストは落ちる）。
+  画面を足したときは、`--record` を付けずに回しても、基準の画像が無い画面だけが記録される（記録した回のテストは落ちる）。
 
 ## 実装の順番
 

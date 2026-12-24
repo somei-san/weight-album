@@ -585,7 +585,7 @@ struct RecordView: View {
         let typed = text.wrappedValue
         let showsSlots = digits != nil && focus == field
         // 打っている数字の左右に空けておく、残りの桁
-        let rest = digits.flatMap { showsSlots ? NumberInput.remainingDigits(typed, integer: $0.integer, fraction: $0.fraction) : nil } ?? ("", "")
+        let rest: (before: String, after: String) = digits.flatMap { showsSlots ? NumberInput.remainingDigits(typed, integer: $0.integer, fraction: $0.fraction) : nil } ?? ("", "")
         let slots = rest.before + typed + rest.after
         // 欄の幅は、見えない Text で打った数字の幅を測って決め、width より狭くはしない。
         // TextField に fixedSize を付けて縮めると、空の欄が「–」の幅になり、

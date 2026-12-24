@@ -214,11 +214,12 @@ struct RecordView: View {
                     }
                 } else {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("編集") {
+                        // 「‹」や「✓」と同じ丸にそろうよう、文字ではなく鉛筆だけを出す（#164）。
+                        // 四角に鉛筆の square.and.pencil は、種目の履歴で「メモあり」の印に使っているので避ける
+                        Button("編集", systemImage: "pencil") {
                             focus = nil
                             withAnimation(motion) { model.isEditing = true }
                         }
-                        .noButtonShapeUnderline()
                     }
                 }
             }

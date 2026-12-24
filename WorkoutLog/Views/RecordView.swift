@@ -584,14 +584,15 @@ struct RecordView: View {
                              alignment: TextAlignment = .trailing, digits: (integer: Int, fraction: Int)? = nil) -> some View {
         let typed = text.wrappedValue
         let showsSlots = digits != nil && focus == field
-        // 打っている数字の右に空けておく、残りの桁
-        let rest = showsSlots ? digits.map { NumberInput.remainingDigits(typed, integer: $0.integer, fraction: $0.fraction) } ?? "" : ""
+        // 打っている数字の左右に空けておく、残りの桁
+        let rest = digits.flatMap { showsSlots ? NumberInput.remainingDigits(typed, integer: $0.integer, fraction: $0.fraction) : nil } ?? ("", "")
+        let slots = rest.before + typed + rest.after
         // 欄の幅は、見えない Text で打った数字の幅を測って決め、width より狭くはしない。
         // TextField に fixedSize を付けて縮めると、空の欄が「–」の幅になり、
         // カーソルが見えず、押してもキーボードが出ないことがある
         return ZStack(alignment: .trailing) {
             if case .weight = field { widestFixedWeight }
-            Text((typed + rest).isEmpty ? "–" : typed + rest)
+            Text(slots.isEmpty ? "–" : slots)
                 .monospacedDigit()
                 .hidden()
         }
@@ -599,7 +600,7 @@ struct RecordView: View {
         .background(alignment: .trailing) {
             ZStack {
                 if showsSlots {
-                    DigitUnderlines(typed: typed, rest: rest)
+                    DigitUnderlines(before: rest.before, typed: typed, after: rest.after)
                         .transition(DigitUnderlines.transition(reduceMotion: reduceMotion))
                 }
             }
@@ -617,15 +618,14 @@ struct RecordView: View {
                     .foregroundStyle(focus == field ? Color.accentColor : .primary)
                     .cursorHiddenInUITests()
                     .accessibilityIdentifier(field.accessibilityIdentifier)
-                    // 残りの桁の分だけ欄が狭くなり、空の欄では幅がほとんど無くなる。狭いとカーソルが見えないので、左へはみ出させる
-                    .padding(.leading, showsSlots ? -24 : 0)
-                Text(rest)
+                // 打った数字を一の位の線の上に置くため、小数部の残りの分だけ右を空ける。整数部の残りの線は、欄の中の左に来る
+                Text(rest.after)
                     .monospacedDigit()
                     .fixedSize()
                     .hidden()
                     .overlay {
                         // 残りの桁は欄の外なので、押すとキーボードが閉じる。欄の中を押したときと同じく、閉じないようにする
-                        if !rest.isEmpty { KeepsKeyboard().frame(height: 44) }
+                        if !rest.after.isEmpty { KeepsKeyboard().frame(height: 44) }
                     }
             }
         }
@@ -638,7 +638,8 @@ struct RecordView: View {
     /// 欄に出入りするたびに「kg」より右が左右に動かないよう、打っていない間も同じ幅を空けておく
     @ViewBuilder private var widestFixedWeight: some View {
         if let digits = fixedWeightDigits {
-            Text(NumberInput.remainingDigits("", integer: digits.integer, fraction: digits.fraction))
+            let widest = NumberInput.remainingDigits("", integer: digits.integer, fraction: digits.fraction)
+            Text(widest.before + widest.after)
                 .monospacedDigit()
                 .hidden()
         }
@@ -864,19 +865,22 @@ struct RecordView: View {
 }
 
 /// 規定の桁数で打つ欄の、桁ごとの短い下線。線が数字で埋まると次の欄へ移ることを、形で伝える（#159）。
+/// 電卓のように、整数部は一の位から入り、打つたびに左へずれる。打っている途中の数が、そのまま正しい位に見えるようにするため。
 /// 数字より目立たないよう、細い灰色の線だけにする。打った数字は入力欄が出すので、ここでは幅だけを取る
 private struct DigitUnderlines: View {
+    /// 打った数字の左に残っている桁、打った文字、右に残っている桁
+    let before: String
     let typed: String
-    let rest: String
+    let after: String
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array((typed + rest).enumerated()), id: \.offset) { index, character in
+            ForEach(Array((before + typed + after).enumerated()), id: \.offset) { index, character in
                 Text(String(character))
                     .monospacedDigit()
                     .foregroundStyle(.tertiary)
                     // まだ打っていない小数点だけを薄く出す
-                    .opacity(character == "." && index >= typed.count ? 1 : 0)
+                    .opacity(character == "." && index >= before.count + typed.count ? 1 : 0)
                     .overlay(alignment: .bottom) {
                         if character != "." {
                             Capsule()

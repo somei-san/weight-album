@@ -16,8 +16,14 @@ concurrency:
 jobs:
   # アプリのビルドにもテストの実行にも使わないファイルだけを変えた PR は、アプリもテストも main と同じで、
   # 回しても結果が変わらないのでテストを回さない。ignore にはそういうファイルだけを足す
+  #
+  # main への push は、同じ中身（git の tree）のテストが PR で通っていれば、もう一度回さない。同時に使える Mac は 5 台までで、
+  # main の分が PR の分を待たせるため。通ったかを調べられなかったときは、テストを回す
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       app: ${{ steps.check.outputs.app }}
     steps:
@@ -30,9 +36,24 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            echo "app=true" >> "$GITHUB_OUTPUT"
+            tree=$(git rev-parse 'HEAD^{tree}')
+            app=true
+            # 実行の成功だけでは、テストを飛ばした PR も含むので、テストのジョブが成功しているかまで見る
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?event=pull_request&status=success&per_page=100" \
+              --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .id") || runs=
+            for run in $runs; do
+              passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.name | startswith("test (")) | .conclusion] | length > 0 and all(. == "success")') || passed=
+              if [ "$passed" = true ]; then
+                echo "同じ中身のテストが PR で通っている: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+                app=false
+                break
+              fi
+            done
+            echo "app=$app" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           ignore='^(docs/.*|\.gitignore|scripts/test\.sh|scripts/install-device\.sh|scripts/schedule-install\.sh|scripts/make-icons\.swift|\.github/dependabot\.yml)$'
@@ -44,8 +65,9 @@ jobs:
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # 1 台のシミュレーターで全部を回すと時間がかかるので、テストを 4 つのジョブに分けて、別々の runner で同時に回す。
-  # テストの時間がどのジョブも 5 分前後になるように分けている。テストを足して偏ったら、分け方を見直す
+  # 1 台のシミュレーターで全部を回すと時間がかかるので、テストを 3 つのジョブに分けて、別々の runner で同時に回す。
+  # ジョブごとにビルドやシミュレーターの起動に 8 分ほどかかり、同時に使える Mac も 5 台までなので、これより増やさない。
+  # テストの時間がどのジョブも 7 分前後になるように分けている。テストを足して偏ったら、分け方を見直す
   test:
     name: test (${{ matrix.name }})
     needs: changes
@@ -56,15 +78,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: 記録の操作と通し
-            ui: -only-testing:WorkoutLogUITests/RecordTests -only-testing:WorkoutLogUITests/WalkthroughTests
-          - name: 見た目のライト・標準
-            ui: -only-testing:WorkoutLogUITests/SnapshotTests
-          - name: 単体と見た目のダーク・標準とライト・XXXL
+          - name: 単体と記録の操作と通しとスクロール
             unit: true
-            ui: -only-testing:WorkoutLogUITests/DarkSnapshotTests -only-testing:WorkoutLogUITests/LargeTextSnapshotTests
-          - name: 種目の操作と見た目のダーク・XXXL
-            ui: -only-testing:WorkoutLogUITests/ExerciseTests -only-testing:WorkoutLogUITests/PartReorderTests -only-testing:WorkoutLogUITests/HomeScrollTests -only-testing:WorkoutLogUITests/DarkLargeTextSnapshotTests
+            ui: -only-testing:WorkoutLogUITests/RecordTests -only-testing:WorkoutLogUITests/WalkthroughTests -only-testing:WorkoutLogUITests/HomeScrollTests
+          - name: 見た目のライト・標準とダーク・標準
+            ui: -only-testing:WorkoutLogUITests/SnapshotTests -only-testing:WorkoutLogUITests/DarkSnapshotTests
+          - name: 種目の操作と見た目の XXXL
+            ui: -only-testing:WorkoutLogUITests/ExerciseTests -only-testing:WorkoutLogUITests/PartReorderTests -only-testing:WorkoutLogUITests/LargeTextSnapshotTests -only-testing:WorkoutLogUITests/DarkLargeTextSnapshotTests
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -75,7 +95,7 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      # 依存のパッケージを毎回 GitHub から取ると、5 つのジョブが同時に取るので 8 分ほどかかる。取ったものを残して使い回す。
+      # 依存のパッケージを毎回 GitHub から取ると、複数のジョブが同時に取るので 8 分ほどかかる。取ったものを残して使い回す。
       # 使い回すときは、ビルドで -skipPackageUpdates を付けて、新しい版が無いかを GitHub に問い合わせない（問い合わせに 5 分かかった）。
       # そのため依存の版は、キャッシュにある版のままになる。project.yml を変えたときに新しい版を取るよう、
       # キーは project.yml だけで決め、前方一致で古いキャッシュを復元させない（restore-keys を付けない）
@@ -160,7 +180,7 @@ jobs:
           retention-days: 3
 
   # main の必須のチェックはこのジョブだけにする。テストのジョブを必須にすると、テストを回さなかった PR で
-  # チェックが待ちのまま残る。テストを回さなかった PR は、ここが成功で終わる
+  # チェックが待ちのまま残る。テストを回さなかったときは、ここが成功で終わる
   result:
     name: CI の結果
     needs: [changes, test]

@@ -76,13 +76,14 @@ enum NumberInput {
     }
 
     /// 規定の桁数で打つ欄で、次の欄へ移るまでに残っている分（#159）。数字の桁は「0」、まだ打っていない小数点は「.」で表す。
-    /// 整数 3・小数 1 の重さなら、「09」には「0.0」、「095.」には「0」が残る。
+    /// before は打った数字の左、after は右に並べる。整数部は一の位から詰めて見せるので、残りの桁は左に来る。
+    /// 整数 3・小数 1 の重さなら、「80」の左に「0」、右に「.0」が残る。
     /// 整数部を打ち切る前に自分で「.」を打てば、そこから小数部に入るので、整数部の残りは数えない
-    static func remainingDigits(_ text: String, integer: Int, fraction: Int) -> String {
+    static func remainingDigits(_ text: String, integer: Int, fraction: Int) -> (before: String, after: String) {
         let (typedInteger, typedFraction) = parts(text)
         let zeros = { (count: Int) in String(repeating: "0", count: max(0, count)) }
-        if let typedFraction { return zeros(fraction - typedFraction.count) }
-        return zeros(integer - typedInteger.count) + (fraction > 0 ? "." + zeros(fraction) : "")
+        if let typedFraction { return ("", zeros(fraction - typedFraction.count)) }
+        return (zeros(integer - typedInteger.count), fraction > 0 ? "." + zeros(fraction) : "")
     }
 
     /// 整数部と小数部の数字。「.」が無ければ小数部は nil

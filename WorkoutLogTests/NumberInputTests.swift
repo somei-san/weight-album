@@ -89,17 +89,17 @@ struct NumberInputTests {
 
     @Test func 次の欄へ移るまでに残っている桁を出す() {
         // 整数 3 桁・小数 1 桁
-        #expect(NumberInput.remainingDigits("", integer: 3, fraction: 1) == "000.0")
-        #expect(NumberInput.remainingDigits("09", integer: 3, fraction: 1) == "0.0")
-        #expect(NumberInput.remainingDigits("095.", integer: 3, fraction: 1) == "0")
-        #expect(NumberInput.remainingDigits("095.5", integer: 3, fraction: 1) == "")
+        #expect(NumberInput.remainingDigits("", integer: 3, fraction: 1) == ("000", ".0"))
+        #expect(NumberInput.remainingDigits("80", integer: 3, fraction: 1) == ("0", ".0"))
+        #expect(NumberInput.remainingDigits("095.", integer: 3, fraction: 1) == ("", "0"))
+        #expect(NumberInput.remainingDigits("095.5", integer: 3, fraction: 1) == ("", ""))
         // 自分で「.」を打ったら、整数部の残りは数えない
-        #expect(NumberInput.remainingDigits("7.", integer: 3, fraction: 1) == "0")
+        #expect(NumberInput.remainingDigits("7.", integer: 3, fraction: 1) == ("", "0"))
         // 規定より多く打ってあっても、残りは無いものとして扱う
-        #expect(NumberInput.remainingDigits("102.25", integer: 3, fraction: 1) == "")
+        #expect(NumberInput.remainingDigits("102.25", integer: 3, fraction: 1) == ("", ""))
         // 小数なしの重さと回数
-        #expect(NumberInput.remainingDigits("1", integer: 3, fraction: 0) == "00")
-        #expect(NumberInput.remainingDigits("08", integer: 2, fraction: 0) == "")
+        #expect(NumberInput.remainingDigits("1", integer: 3, fraction: 0) == ("00", ""))
+        #expect(NumberInput.remainingDigits("08", integer: 2, fraction: 0) == ("", ""))
     }
 
     @Test func 設定の見本は桁数に合わせて打つ文字と値を出す() {

@@ -21,7 +21,7 @@ enum NumberInput {
         let text = halfwidth(text)
         let digits = text.filter { $0.isASCII && $0.isNumber }
         guard !text.contains("."), digits.count > Limit.weight.integer else { return weight(text) }
-        return weight(digits.prefix(Limit.weight.integer) + "." + digits.dropFirst(Limit.weight.integer))
+        return weight("\(digits.prefix(Limit.weight.integer)).\(digits.dropFirst(Limit.weight.integer))")
     }
     /// 回数の欄に入れる文字
     static func reps(_ text: String) -> String { integer(text, digits: Limit.reps) }

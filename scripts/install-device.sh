@@ -23,7 +23,7 @@ auto=false
 [ "${1:-}" = --auto ] && auto=true
 
 log() { echo "$(date '+%F %T') $*"; }
-notify() { osascript -e "display notification \"$1\" with title \"筋トレ記録\"" >/dev/null 2>&1 || true; }
+notify() { osascript -e "display notification \"$1\" with title \"トレ帳\"" >/dev/null 2>&1 || true; }
 # 前にビルドしたアプリの署名プロファイルから、キーの値を読む
 profile_value() { security cms -D -i "$app/embedded.mobileprovision" 2>/dev/null | plutil -extract "$1" raw -o - -; }
 

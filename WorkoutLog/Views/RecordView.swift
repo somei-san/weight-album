@@ -173,7 +173,7 @@ struct RecordView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         // 入れたセットとメモはその場で保存しているが、「‹」では残るのか不安になるので、今日の記録の左上は「保存して戻る」の「✓」にする（#137）。
-        // シートの「保存して閉じる」と同じ見た目。左端から右へなぞって戻るのは今までどおり（ButtonShapes.swift）。
+        // シートの「保存して閉じる」と同じ見た目（「‹」と同じガラスの丸に緑の✓）。左端から右へなぞって戻るのは今までどおり（ButtonShapes.swift）。
         // ただし、まだセットもメモも保存していない（戻ると何も残らない）間は「‹」のままにし、最初に保存した時点で「✓」に変える。
         // 「✓」が出ていれば記録が残っている、と見て分かるようにするため。
         // 過去の記録は、見るだけのときは何も変えないので「‹」のまま。編集中は右上の「✓」（完了）で編集を終えさせ、
@@ -214,11 +214,12 @@ struct RecordView: View {
                     }
                 } else {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("編集") {
+                        // 「‹」や「✓」と同じ丸にそろうよう、文字ではなく鉛筆だけを出す（#164）。
+                        // 四角に鉛筆の square.and.pencil は、種目の履歴で「メモあり」の印に使っているので避ける
+                        Button("編集", systemImage: "pencil") {
                             focus = nil
                             withAnimation(motion) { model.isEditing = true }
                         }
-                        .noButtonShapeUnderline()
                     }
                 }
             }
@@ -462,16 +463,16 @@ struct RecordView: View {
                 numberField(.weight(row.id), binding(row.id, \.weight), keyboard: .decimalPad, width: weightWidth)
                     .font(.title2)
                     .onChange(of: row.weight) { old, new in
-                        model.removeDisallowed(row.id, \.weight, filter: NumberInput.decimal)
-                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.decimal(old), new: NumberInput.decimal(new))
+                        model.removeDisallowed(row.id, \.weight, filter: NumberInput.weight)
+                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old), new: NumberInput.weight(new))
                     }
                 unit("kg")
                 times
                 numberField(.reps(row.id), binding(row.id, \.reps), keyboard: .numberPad, width: repsWidth)
                     .font(.title2)
                     .onChange(of: row.reps) { old, new in
-                        model.removeDisallowed(row.id, \.reps, filter: NumberInput.integer)
-                        typeFixedDigits(.reps(row.id), \.reps, old: NumberInput.integer(old), new: NumberInput.integer(new))
+                        model.removeDisallowed(row.id, \.reps, filter: NumberInput.reps)
+                        typeFixedDigits(.reps(row.id), \.reps, old: NumberInput.reps(old), new: NumberInput.reps(new))
                     }
                 unit("回")
             }
@@ -479,7 +480,7 @@ struct RecordView: View {
             VStack(alignment: .trailing, spacing: 0) {
                 if intensity != .none {
                     let (keyPath, filter) = intensity == .rpe
-                        ? (\SetRow.rpe, NumberInput.decimal) : (\SetRow.rir, NumberInput.integer)
+                        ? (\SetRow.rpe, NumberInput.rpe) : (\SetRow.rir, NumberInput.rir)
                     HStack(spacing: 2) {
                         unit(intensity.label)
                         numberField(.intensity(row.id), binding(row.id, keyPath),
@@ -747,7 +748,7 @@ struct RecordView: View {
             result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits)
         case .reps:
             guard exercise.fixesRepsDigits else { return }
-            result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.repsDigits, fraction: 0)
+            result = NumberInput.fixedDigits(old: old, new: new, integer: min(exercise.repsDigits, NumberInput.Limit.reps), fraction: 0)
         case .intensity:
             return
         }

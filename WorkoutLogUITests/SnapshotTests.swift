@@ -269,10 +269,15 @@ class SnapshotTests: XCTestCase {
         guard weight.value as? String == "09" else { return XCTFail("重さの欄が 09 にならない: \(String(describing: weight.value))") }
         snapshot("1-typing-weight")
 
-        // 重さを打ち切ると、欄を押し直さなくても回数の欄に入る
+        // 重さを打ち切ると、欄を押し直さなくても回数の欄に入る。欄へ移る前に「0」が届くと重さの欄に入るので、移るまで待つ。
+        // 空の欄の値は、入力欄の外では「–」、入力中は空文字になる
         app.typeText("75")
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", ""), object: reps)
+        guard XCTWaiter().wait(for: [moved], timeout: 5) == .completed else {
+            return XCTFail("回数の欄へ移らない: \(String(describing: reps.value))")
+        }
         app.typeText("0")
-        guard reps.value as? String == "0" else { return XCTFail("回数の欄へ移らない: \(String(describing: reps.value))") }
+        guard reps.value as? String == "0" else { return XCTFail("回数の欄が 0 にならない: \(String(describing: reps.value))") }
         snapshot("2-typing-reps")
     }
 

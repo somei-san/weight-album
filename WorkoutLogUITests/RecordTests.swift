@@ -81,8 +81,7 @@ final class RecordTests: XCTestCase {
         // 前の月の 15 日は、テストをいつ実行しても前日以前になる
         let picker = app.datePickers["日付"]
         XCTAssertTrue(picker.waitToAppear(timeout: 5))
-        picker.buttons["DatePicker.PreviousMonth"].tap()
-        picker.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " 15")).firstMatch.tap()
+        XCTAssertTrue(app.selectFifteenthOfPreviousMonth(in: picker), "前の月の 15 日を選べない")
         app.buttons["完了"].tap()
 
         app.buttons["BackButton"].firstMatch.tap()

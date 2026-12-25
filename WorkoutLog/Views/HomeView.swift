@@ -302,7 +302,7 @@ struct HomeView: View {
 
     private func grid(_ cards: [ExerciseCard]) -> some View {
         // リストは行を細い線で区切るので、行の間を空けない
-        CardGrid(spacing: cardSize == .list ? 0 : 6) {
+        CardGrid(spacing: cardSize == .list ? 0 : cardSize == .large ? 8 : 6) {
             ForEach(cards) { card in
                 NavigationLink(value: Route.history(exerciseId: card.exercise.id!)) {
                     ExerciseCardView(card: card, today: today, size: cardSize, isLast: card.id == cards.last?.id)
@@ -375,8 +375,9 @@ struct HomeView: View {
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
 }
 
-/// 種目のカード。大はアイコンと字を大きくし、小は字を小さくして経過日数を省き、名前だけを出す。
-/// 中は名前にカードの幅を全部使い、アイコンと経過日数を下の行に小さく置く（#129）。
+/// 種目のカード。大はアイコンと経過日数を上に、名前を下に置き、中はアイコンを左に置く。
+/// 小は名前にカードの幅を全部使い、アイコンと経過日数を下の行に小さく置く（#129）。
+/// 極小は字を小さくして経過日数を省き、名前だけを出す。
 /// リストは背景を付けず、1 行に名前を全部出し、右に経過日数を出す
 private struct ExerciseCardView: View {
     let card: ExerciseCard
@@ -387,22 +388,47 @@ private struct ExerciseCardView: View {
 
     var body: some View {
         switch size {
+        case .large: large
+        case .medium, .extraSmall: wide
+        case .small: small
         case .list: row
-        case .medium: medium
-        case .large, .small: wide
         }
     }
 
-    /// 大と小。アイコンを左に置き、右に名前を出す。
-    /// 大は経過日数をカードの下端に置き、名前が 1 行でも 2 行でも、横に並ぶカードと位置をそろえる（#152）
+    /// 大。上にアイコンと経過日数、下に名前を置き、余白を広く取る（#153）。
+    /// 名前はカードの下端にそろえ、1 行でも 2 行でも、横に並ぶカードと位置をそろえる
+    private var large: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                PartIcon(part: card.exercise.part, size: 36)
+                Spacer(minLength: 8)
+                Text(elapsed)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Text(card.exercise.name)
+                .font(.headline.weight(.medium))
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .frame(minHeight: 112, maxHeight: .infinity)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16))
+        .contentShape(.rect)
+    }
+
+    /// 中と極小。アイコンを左に置き、右に名前を出す。
+    /// 中は経過日数をカードの下端に置き、名前が 1 行でも 2 行でも、横に並ぶカードと位置をそろえる（#152）
     private var wide: some View {
-        HStack(spacing: size == .large ? 10 : 4) {
-            PartIcon(part: card.exercise.part, size: size == .large ? 36 : 16)
+        HStack(spacing: size == .medium ? 10 : 4) {
+            PartIcon(part: card.exercise.part, size: size == .medium ? 36 : 16)
             VStack(alignment: .leading, spacing: 0) {
                 Text(card.exercise.name)
-                    .font(size == .large ? .body.bold() : .caption)
+                    .font(size == .medium ? .body.bold() : .caption)
                     .lineLimit(2)
-                if size == .large {
+                if size == .medium {
                     Spacer(minLength: 3)
                     Text(subtitle)
                         .font(.footnote)
@@ -412,15 +438,15 @@ private struct ExerciseCardView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(size == .large ? 10 : 5)
+        .padding(size == .medium ? 10 : 5)
         // グリッドは行の高さを一番高いカードに合わせるだけなので、背景を行の高さまで伸ばす
-        .frame(minHeight: size == .large ? 68 : 40, maxHeight: .infinity)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: size == .large ? 8 : 6))
+        .frame(minHeight: size == .medium ? 68 : 40, maxHeight: .infinity)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: size == .medium ? 8 : 6))
         .contentShape(.rect)
     }
 
-    /// 中。アイコンが横幅を取ると名前が細切れに折り返すので、名前を上に幅いっぱいで出し、アイコンは下の行に小さく置く
-    private var medium: some View {
+    /// 小。アイコンが横幅を取ると名前が細切れに折り返すので、名前を上に幅いっぱいで出し、アイコンは下の行に小さく置く
+    private var small: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(card.exercise.name)
                 .font(.subheadline.weight(.medium))

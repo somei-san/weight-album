@@ -99,16 +99,20 @@ extension AppDatabase {
     }
 
     /// UI テストで、起動引数「-uiTestingExercises <名前:部位,…>」の種目を、渡した順に入れる（部位は Part の rawValue）。
+    /// 「名前:部位:fixedDigits」と書いた種目は、重さと回数を規定の桁数で打つようにする。
     /// テストの準備のたびに画面の操作で種目を足すと、時間がかかるため
     private func insertUITestingExercises() throws {
         guard let list = UserDefaults.standard.string(forKey: "uiTestingExercises") else { return }
         try writer.write { db in
             for item in list.split(separator: ",") {
                 let fields = item.split(separator: ":")
-                guard fields.count == 2, let part = Part(rawValue: String(fields[1])) else {
+                guard (2...3).contains(fields.count), fields.count == 2 || fields[2] == "fixedDigits",
+                      let part = Part(rawValue: String(fields[1])) else {
                     fatalError("起動引数 uiTestingExercises の書き方が違う: \(item)")
                 }
                 var exercise = Exercise(name: String(fields[0]), part: part)
+                exercise.fixesWeightDigits = fields.count == 3
+                exercise.fixesRepsDigits = fields.count == 3
                 try exercise.insert(db)
             }
         }

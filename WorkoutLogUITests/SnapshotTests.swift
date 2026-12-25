@@ -150,19 +150,14 @@ class SnapshotTests: XCTestCase {
     func testHomeCardSizes() {
         let exercises = [("ブルガリアンスクワット", "leg"), ("ベンチプレス", "chest"), ("懸垂", "back"),
                          ("サイドレイズ", "shoulder"), ("アームカール", "arm")]
-        launch(["-home.cardSize", "large"], exercises: exercises)
-        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない")
-        snapshot("1-large")
-
-        app.terminate()
-        launch(["-home.cardSize", "small"], exercises: exercises)
-        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない")
-        snapshot("2-small")
-
-        app.terminate()
-        launch(["-home.cardSize", "list"], exercises: exercises)
-        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目の行が出ない")
-        snapshot("3-list")
+        // 起動の引数には、設定に保存する値（CardSize の rawValue）を渡す。「カード 小」は初期値なので testHome で撮っている
+        let sizes = [("extraLarge", "1-large"), ("large", "2-medium"), ("small", "3-extra-small"), ("list", "4-list")]
+        for (size, name) in sizes {
+            launch(["-home.cardSize", size], exercises: exercises)
+            XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない: \(size)")
+            snapshot(name)
+            app.terminate()
+        }
     }
 
     /// 種目を足す画面と設定の画面を、1 回の起動で続けて撮る。種目を足す画面はキャンセルで閉じ、データベースを空のまま設定に移る。
@@ -258,6 +253,32 @@ class SnapshotTests: XCTestCase {
         let copied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "102.5"), object: fields.element(boundBy: 2))
         guard XCTWaiter().wait(for: [copied], timeout: 5) == .completed else { return XCTFail("「同じセットを追加」で 2 行目に 1 行目の値が入らない") }
         snapshot("8-two-sets")
+    }
+
+    /// 規定の桁数で次の欄へ移る種目の、打っている途中の桁ごとの下線（#159）
+    func testRecordFixedDigits() {
+        launch(exercises: [("ベンチプレス", "chest:fixedDigits")])
+        // testRecord と同じく、キーパッドを開く前に文字のキーボードを一度出して、キーパッドの数字の書体をそろえる
+        app.addExercise("懸垂", part: "背中")
+        app.card("ベンチプレス").tap()
+        app.buttons["新しい記録"].tap()
+        let fields = app.textFields.matching(identifier: "重さと回数")
+        XCTAssertTrue(fields.element(boundBy: 1).waitToAppear(timeout: 5))
+        let weight = fields.element(boundBy: 0), reps = fields.element(boundBy: 1)
+        app.type("09", into: weight)
+        guard weight.value as? String == "09" else { return XCTFail("重さの欄が 09 にならない: \(String(describing: weight.value))") }
+        snapshot("1-typing-weight")
+
+        // 重さを打ち切ると、欄を押し直さなくても回数の欄に入る。欄へ移る前に「0」が届くと重さの欄に入るので、移るまで待つ。
+        // 空の欄の値は、入力欄の外では「–」、入力中は空文字になる
+        app.typeText("75")
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", ""), object: reps)
+        guard XCTWaiter().wait(for: [moved], timeout: 5) == .completed else {
+            return XCTFail("回数の欄へ移らない: \(String(describing: reps.value))")
+        }
+        app.typeText("0")
+        guard reps.value as? String == "0" else { return XCTFail("回数の欄が 0 にならない: \(String(describing: reps.value))") }
+        snapshot("2-typing-reps")
     }
 
     /// 種目の履歴・記録の日付のシート・分析の画面・種目の履歴から開いた設定を、1 回の起動で続けて撮る。

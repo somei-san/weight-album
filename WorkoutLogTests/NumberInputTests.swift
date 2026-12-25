@@ -69,6 +69,39 @@ struct NumberInputTests {
         #expect(NumberInput.fixedDigits(old: "", new: "0", integer: 2, fraction: 0) == ("0", false))
     }
 
+    @Test func 点が自動で入る前に届いた数字は小数部に回す() {
+        #expect(NumberInput.weightInsertingDot(old: "09", new: "0975", integer: 3) == "097.5")
+        #expect(NumberInput.weightInsertingDot(old: "097.", new: "0975", integer: 3) == "097.5")
+        #expect(NumberInput.weightInsertingDot(old: "4", new: "475", integer: 2) == "47.5")
+        #expect(NumberInput.weightInsertingDot(old: "47.", new: "475", integer: 2) == "47.5")
+        // 1 つずつ打ったときと、「.」を消したときは変えない
+        #expect(NumberInput.weightInsertingDot(old: "09", new: "097", integer: 3) == "097")
+        #expect(NumberInput.weightInsertingDot(old: "097.", new: "097.5", integer: 3) == "097.5")
+        #expect(NumberInput.weightInsertingDot(old: "47.", new: "47", integer: 2) == "47")
+        // 自分で「.」を消してから打った 3 桁目は、整数部に残す
+        #expect(NumberInput.weightInsertingDot(old: "10", new: "100", integer: 2) == "100")
+        // 整数部の最大の桁数を超えた数字は、小数部に回す
+        #expect(NumberInput.weightInsertingDot(old: "097", new: "0975", integer: 3) == "097.5")
+        // 「.」が入って次の欄へ移るのは、1 つずつ打ったときと同じ
+        #expect(NumberInput.fixedDigits(old: "09", new: "097.5", integer: 3, fraction: 1) == ("097.5", true))
+        #expect(NumberInput.fixedDigits(old: "097.", new: "097.5", integer: 3, fraction: 1) == ("097.5", true))
+    }
+
+    @Test func 次の欄へ移るまでに残っている桁を出す() {
+        // 整数 3 桁・小数 1 桁
+        #expect(NumberInput.remainingDigits("", integer: 3, fraction: 1) == ("000", ".0"))
+        #expect(NumberInput.remainingDigits("80", integer: 3, fraction: 1) == ("0", ".0"))
+        #expect(NumberInput.remainingDigits("095.", integer: 3, fraction: 1) == ("", "0"))
+        #expect(NumberInput.remainingDigits("095.5", integer: 3, fraction: 1) == ("", ""))
+        // 自分で「.」を打ったら、整数部の残りは数えない
+        #expect(NumberInput.remainingDigits("7.", integer: 3, fraction: 1) == ("", "0"))
+        // 規定より多く打ってあっても、残りは無いものとして扱う
+        #expect(NumberInput.remainingDigits("102.25", integer: 3, fraction: 1) == ("", ""))
+        // 小数なしの重さと回数
+        #expect(NumberInput.remainingDigits("1", integer: 3, fraction: 0) == ("00", ""))
+        #expect(NumberInput.remainingDigits("08", integer: 2, fraction: 0) == ("", ""))
+    }
+
     @Test func 設定の見本は桁数に合わせて打つ文字と値を出す() {
         #expect(NumberInput.weightExample(integer: 3, fraction: 1) == ("0975", "97.5"))
         #expect(NumberInput.weightExample(integer: 2, fraction: 0) == ("47", "47"))

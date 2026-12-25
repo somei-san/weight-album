@@ -387,7 +387,12 @@ struct RecordView: View {
                 Text("\(i + 1)")
                     .font(.body.weight(.light))
                     .frame(width: setNumberWidth, alignment: .leading)
-                Text("–").font(.title2).frame(minWidth: weightWidth, alignment: .trailing)
+                ZStack(alignment: .trailing) {
+                    widestFixedWeight
+                    Text("–")
+                }
+                .font(.title2)
+                .frame(minWidth: weightWidth, alignment: .trailing)
                 Text("kg").font(.caption)
                 Text("×").font(.footnote).padding(.horizontal, 4)
                 Text("–").font(.title2).frame(minWidth: repsWidth, alignment: .trailing)
@@ -460,15 +465,18 @@ struct RecordView: View {
         HStack {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 setNumber(i + 1)
-                numberField(.weight(row.id), binding(row.id, \.weight), keyboard: .decimalPad, width: weightWidth)
+                numberField(.weight(row.id), binding(row.id, \.weight), keyboard: .decimalPad, width: weightWidth,
+                            digits: fixedWeightDigits)
                     .font(.title2)
                     .onChange(of: row.weight) { old, new in
-                        model.removeDisallowed(row.id, \.weight, filter: NumberInput.weight)
-                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old), new: NumberInput.weight(new))
+                        let filter = weightFilter(.weight(row.id), old: old)
+                        model.removeDisallowed(row.id, \.weight, filter: filter)
+                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old), new: filter(new))
                     }
                 unit("kg")
                 times
-                numberField(.reps(row.id), binding(row.id, \.reps), keyboard: .numberPad, width: repsWidth)
+                numberField(.reps(row.id), binding(row.id, \.reps), keyboard: .numberPad, width: repsWidth,
+                            digits: fixedRepsDigits)
                     .font(.title2)
                     .onChange(of: row.reps) { old, new in
                         model.removeDisallowed(row.id, \.reps, filter: NumberInput.reps)
@@ -570,17 +578,36 @@ struct RecordView: View {
     }
 
     /// 数字の欄。欄の幅を数字の桁に合わせ、重さ × 回数が 1 つの塊に見えるようにする。
-    /// 見た目は数字だけだが、押せる高さは 44pt 取る。打っている欄は数字の色で分かるようにする
+    /// 見た目は数字だけだが、押せる高さは 44pt 取る。打っている欄は数字の色で分かるようにする。
+    /// digits は、規定の桁数で次の欄へ移る欄の桁数（#104）。打っている間だけ、桁ごとに短い下線を引き、あと何桁で移るかを見せる（#159）
     private func numberField(_ field: Field, _ text: Binding<String>, keyboard: UIKeyboardType, width: CGFloat,
-                             alignment: TextAlignment = .trailing) -> some View {
+                             alignment: TextAlignment = .trailing, digits: (integer: Int, fraction: Int)? = nil) -> some View {
+        let typed = text.wrappedValue
+        let showsSlots = digits != nil && focus == field
+        // 打っている数字の左右に空けておく、残りの桁
+        let rest: (before: String, after: String) = digits.flatMap { showsSlots ? NumberInput.remainingDigits(typed, integer: $0.integer, fraction: $0.fraction) : nil } ?? ("", "")
+        let slots = rest.before + typed + rest.after
         // 欄の幅は、見えない Text で打った数字の幅を測って決め、width より狭くはしない。
         // TextField に fixedSize を付けて縮めると、空の欄が「–」の幅になり、
         // カーソルが見えず、押してもキーボードが出ないことがある
-        Text(text.wrappedValue.isEmpty ? "–" : text.wrappedValue)
-            .monospacedDigit()
-            .hidden()
-            .frame(minWidth: width)
-            .overlay {
+        return ZStack(alignment: .trailing) {
+            if case .weight = field { widestFixedWeight }
+            Text(slots.isEmpty ? "–" : slots)
+                .monospacedDigit()
+                .hidden()
+        }
+        .frame(minWidth: width, alignment: .trailing)
+        .background(alignment: .trailing) {
+            ZStack {
+                if showsSlots {
+                    DigitUnderlines(before: rest.before, typed: typed, after: rest.after)
+                        .transition(DigitUnderlines.transition(reduceMotion: reduceMotion))
+                }
+            }
+            .animation(motion, value: showsSlots)
+        }
+        .overlay(alignment: .trailing) {
+            HStack(spacing: 0) {
                 // 入力中の欄では、空でもカーソルだけを出す。中央寄せの空の欄で「–」を出すと、
                 // カーソルが「–」の左に離れて出た。幅は上の Text が「–」で測るので変わらない
                 TextField(focus == field ? "" : "–", text: text)
@@ -591,10 +618,43 @@ struct RecordView: View {
                     .foregroundStyle(focus == field ? Color.accentColor : .primary)
                     .cursorHiddenInUITests()
                     .accessibilityIdentifier(field.accessibilityIdentifier)
+                // 打った数字を一の位の線の上に置くため、小数部の残りの分だけ右を空ける。整数部の残りの線は、欄の中の左に来る
+                Text(rest.after)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .hidden()
+                    .overlay {
+                        // 残りの桁は欄の外なので、押すとキーボードが閉じる。欄の中を押したときと同じく、閉じないようにする
+                        if !rest.after.isEmpty { KeepsKeyboard().frame(height: 44) }
+                    }
             }
-            .frame(minHeight: 44)
-            // 欄の上下の余白を押しても、その欄に入るようにする
-            .background { Color.clear.contentShape(.rect).onTapGesture { focus = field } }
+        }
+        .frame(minHeight: 44)
+        // 欄の上下の余白を押しても、その欄に入るようにする
+        .background { Color.clear.contentShape(.rect).onTapGesture { focus = field } }
+    }
+
+    /// 規定の桁数の重さがいちばん広いとき（「000.00」）の幅を取る、見えない文字。
+    /// 欄に出入りするたびに「kg」より右が左右に動かないよう、打っていない間も同じ幅を空けておく
+    @ViewBuilder private var widestFixedWeight: some View {
+        if let digits = fixedWeightDigits {
+            let widest = NumberInput.remainingDigits("", integer: digits.integer, fraction: digits.fraction)
+            Text(widest.before + widest.after)
+                .monospacedDigit()
+                .hidden()
+        }
+    }
+
+    /// 重さを規定の桁数で打つ種目の、整数部と小数部の桁数。そうでない種目は nil
+    private var fixedWeightDigits: (integer: Int, fraction: Int)? {
+        guard let exercise = model.exercise, exercise.fixesWeightDigits else { return nil }
+        return (exercise.weightIntegerDigits, exercise.weightFractionDigits)
+    }
+
+    /// 回数を規定の桁数で打つ種目の桁数。そうでない種目は nil
+    private var fixedRepsDigits: (integer: Int, fraction: Int)? {
+        guard let exercise = model.exercise, exercise.fixesRepsDigits else { return nil }
+        return (min(exercise.repsDigits, NumberInput.Limit.reps), 0)
     }
 
     /// 1 つ上の行の値を写すボタン。アイコンの横に写す値と単位を出し、写す値が無ければ押せなくする。押す前に、何が入るか分かるようにするため。
@@ -737,21 +797,23 @@ struct RecordView: View {
         }
     }
 
+    /// 重さの欄に入れる文字を決める処理。「.」が自動で入る欄では、「.」が入る前に届いた数字を小数部に回す。
+    /// 打っている欄だけにするのは、「前回と同じ」で写した「100」を、整数 2 桁の種目で「10.0」に分けないようにするため
+    private func weightFilter(_ field: Field, old: String) -> (String) -> String {
+        guard focus == field, let digits = fixedWeightDigits, digits.fraction > 0 else { return NumberInput.weight }
+        return { NumberInput.weightInsertingDot(old: NumberInput.weight(old), new: $0, integer: digits.integer) }
+    }
+
     /// 種目で規定の桁数で打つことにしている欄で、桁を打ち切ったら「.」を足すか、「次へ」と同じく次の欄へ移る（#104）。
     /// 打っている欄だけにするのは、「前回と同じ」で写した値などで動かないようにするため
     private func typeFixedDigits(_ field: Field, _ keyPath: WritableKeyPath<SetRow, String>, old: String, new: String) {
-        guard focus == field, let exercise = model.exercise else { return }
-        let result: (text: String, advances: Bool)
-        switch field {
-        case .weight:
-            guard exercise.fixesWeightDigits else { return }
-            result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits)
-        case .reps:
-            guard exercise.fixesRepsDigits else { return }
-            result = NumberInput.fixedDigits(old: old, new: new, integer: min(exercise.repsDigits, NumberInput.Limit.reps), fraction: 0)
-        case .intensity:
-            return
+        let digits: (integer: Int, fraction: Int)? = switch field {
+        case .weight: fixedWeightDigits
+        case .reps: fixedRepsDigits
+        case .intensity: nil
         }
+        guard focus == field, let digits else { return }
+        let result = NumberInput.fixedDigits(old: old, new: new, integer: digits.integer, fraction: digits.fraction)
         if result.text != new { model.setValue(field.rowId, keyPath, result.text) }
         if result.advances { moveToNextField() }
     }
@@ -798,6 +860,60 @@ struct RecordView: View {
         // 消した行の下の行は、いきなり詰めずにすべらせて詰める
         if withAnimation(motion, { model.deleteRow(rowId) }) == .needsConfirmation {
             isConfirmingRecordDelete = true
+        }
+    }
+}
+
+/// 規定の桁数で打つ欄の、桁ごとの短い下線。線が数字で埋まると次の欄へ移ることを、形で伝える（#159）。
+/// 電卓のように、整数部は一の位から入り、打つたびに左へずれる。打っている途中の数が、そのまま正しい位に見えるようにするため。
+/// 数字より目立たないよう、細い灰色の線だけにする。打った数字は入力欄が出すので、ここでは幅だけを取る
+private struct DigitUnderlines: View {
+    /// 打った数字の左に残っている桁、打った文字、右に残っている桁
+    let before: String
+    let typed: String
+    let after: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array((before + typed + after).enumerated()), id: \.offset) { index, character in
+                Text(String(character))
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
+                    // まだ打っていない小数点だけを薄く出す
+                    .opacity(character == "." && index >= before.count + typed.count ? 1 : 0)
+                    .overlay(alignment: .bottom) {
+                        if character != "." {
+                            Capsule()
+                                .fill(Color(uiColor: .tertiaryLabel))
+                                .frame(height: 1.5)
+                                .padding(.horizontal, 1.5)
+                                .offset(y: 2)
+                        }
+                    }
+            }
+        }
+        .fixedSize()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// 欄を移るときの動き。前の欄の線は右へ縮んで消え、次の欄の線は左から伸びて出る。右の欄へ流れて移ったように見せるため。
+    /// 視差効果を減らす設定では、伸び縮みさせずに薄く変える
+    static func transition(reduceMotion: Bool) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let stretch = { (anchor: UnitPoint) in
+            AnyTransition.modifier(active: HorizontalScale(x: 0.01, anchor: anchor), identity: HorizontalScale(x: 1, anchor: anchor))
+                .combined(with: .opacity)
+        }
+        return .asymmetric(insertion: stretch(.leading), removal: stretch(.trailing))
+    }
+
+    private struct HorizontalScale: ViewModifier {
+        let x: CGFloat
+        let anchor: UnitPoint
+
+        func body(content: Content) -> some View {
+            content.scaleEffect(x: x, y: 1, anchor: anchor)
         }
     }
 }

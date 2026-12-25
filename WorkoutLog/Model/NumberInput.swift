@@ -14,6 +14,20 @@ enum NumberInput {
 
     /// 重さの欄に入れる文字
     static func weight(_ text: String) -> String { decimal(text, integer: Limit.weight.integer, fraction: Limit.weight.fraction) }
+    /// 整数部を integer 桁打ち切ると「.」が自動で入る重さの欄に入れる文字。続けて速く打つと、「.」が入る前に次の数字が届き、
+    /// 「0975」の「5」が落ちて 97kg になったため、届いた数字を小数部に回す。old は打つ前の文字。
+    /// 自分で「.」を消してから 3 桁目を打ったとき（整数 2 桁の種目の 100kg など）は、分けずに整数部のまま残す。
+    /// ただし、整数部の最大の桁数を超える数字は、落とさずに小数部に回す
+    static func weightInsertingDot(old: String, new: String, integer: Int) -> String {
+        let new = halfwidth(new)
+        let digits = new.filter { $0.isASCII && $0.isNumber }
+        let (oldInteger, oldFraction) = parts(old)
+        // 「.」が入る前の文字に打ち足したか、「.」を入れた直後に、入れる前の文字に打ち足したものが届いたか
+        let outran = oldInteger.count < integer || (oldFraction == "" && digits.hasPrefix(oldInteger))
+        let limit = outran ? integer : Limit.weight.integer
+        guard !new.contains("."), digits.count > limit else { return weight(new) }
+        return weight("\(digits.prefix(limit)).\(digits.dropFirst(limit))")
+    }
     /// 回数の欄に入れる文字
     static func reps(_ text: String) -> String { integer(text, digits: Limit.reps) }
     /// RPE の欄に入れる文字
@@ -59,6 +73,17 @@ enum NumberInput {
         }
         guard oldFraction == nil, oldInteger.count < integer, newInteger.count >= integer else { return (new, false) }
         return fraction > 0 ? (new + ".", false) : (new, true)
+    }
+
+    /// 規定の桁数で打つ欄で、次の欄へ移るまでに残っている分（#159）。数字の桁は「0」、まだ打っていない小数点は「.」で表す。
+    /// before は打った数字の左、after は右に並べる。整数部は一の位から詰めて見せるので、残りの桁は左に来る。
+    /// 整数 3・小数 1 の重さなら、「80」の左に「0」、右に「.0」が残る。
+    /// 整数部を打ち切る前に自分で「.」を打てば、そこから小数部に入るので、整数部の残りは数えない
+    static func remainingDigits(_ text: String, integer: Int, fraction: Int) -> (before: String, after: String) {
+        let (typedInteger, typedFraction) = parts(text)
+        let zeros = { (count: Int) in String(repeating: "0", count: max(0, count)) }
+        if let typedFraction { return ("", zeros(fraction - typedFraction.count)) }
+        return (zeros(integer - typedInteger.count), fraction > 0 ? "." + zeros(fraction) : "")
     }
 
     /// 整数部と小数部の数字。「.」が無ければ小数部は nil

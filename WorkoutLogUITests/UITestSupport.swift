@@ -24,6 +24,10 @@ extension XCUIElement {
     func waitToBeEnabled(timeout: TimeInterval) -> Bool {
         isEnabled || wait(for: \.isEnabled, toEqual: true, timeout: timeout)
     }
+
+    func waitToBeSelected(timeout: TimeInterval) -> Bool {
+        isSelected || wait(for: \.isSelected, toEqual: true, timeout: timeout)
+    }
 }
 
 @MainActor
@@ -120,6 +124,22 @@ extension XCUIApplication {
             throw TapStalled(seconds: seconds)
         }
         XCTAssertTrue(keyboards.firstMatch.waitToDisappear(timeout: 5), "入力欄の外を押してもキーボードが閉じない")
+    }
+
+    /// 日付のシートのカレンダーで、前の月の 15 日を選ぶ。選べなければ false を返す
+    func selectFifteenthOfPreviousMonth(in picker: XCUIElement) -> Bool {
+        // 日のボタンの読み上げの名前は、アプリの言語を日本語にしても「Monday, December 15」の形で付く
+        let currentLabel = picker.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " 15")).firstMatch.label
+        picker.buttons["DatePicker.PreviousMonth"].tap()
+        // 切り替える前の月の 15 日を押さないように、切り替える前に読んだ名前とは違う名前の 15 日を探す
+        let day = picker.buttons.matching(NSPredicate(format: "label ENDSWITH %@ AND label != %@", " 15", currentLabel)).firstMatch
+        // 月を切り替えた直後は、日を押しても選ばれないことがあるので、選ばれなければ 3 回まで押す
+        for _ in 0..<3 {
+            guard day.waitToAppear(timeout: 5) else { return false }
+            day.tap()
+            if day.waitToBeSelected(timeout: 2) { return true }
+        }
+        return false
     }
 
     /// ホームの種目のカード

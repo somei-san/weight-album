@@ -343,11 +343,7 @@ class SnapshotTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "▾")).firstMatch.tap()
         let picker = app.datePickers.firstMatch
         guard picker.waitToAppear(timeout: 5) else { return XCTFail("日付のシートが出ない") }
-        picker.buttons["DatePicker.PreviousMonth"].tap()
-        // 日のボタンの読み上げの名前は、アプリの言語を日本語にしても「Monday, December 15」の形で付く
-        let day = picker.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " 15")).firstMatch
-        guard day.waitToAppear(timeout: 5) else { return XCTFail("前の月の 15 日が無い") }
-        day.tap()
+        guard app.selectFifteenthOfPreviousMonth(in: picker) else { return XCTFail("前の月の 15 日を選べない") }
         button("完了").tap()
         guard picker.waitToDisappear(timeout: 5) else { return XCTFail("完了で日付のシートが閉じない") }
 

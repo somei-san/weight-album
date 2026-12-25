@@ -1,4 +1,4 @@
-# workout-log
+# weight-album
 
 ## コミットの許可
 

@@ -240,17 +240,39 @@ func bitmap(width: Int, height: Int, opaque: Bool) -> CGContext {
               bitmapInfo: (opaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast).rawValue)!
 }
 
-/// App アイコン。黒の斜めのグラデーションに、斜めに置いたライムのダンベル
+/// App アイコンのダンベル(100×100、中心 (50, 50) を通る横向き)。
+/// ベタっと見えないよう、内と外の 2 枚の重りを少し離して並べ、角は厚みの 30% だけ丸める
+let appIconDumbbell: [CGPath] = {
+    let bar: CGFloat = 10, gap: CGFloat = 2.5, inner: CGFloat = 20
+    let plates: [(width: CGFloat, height: CGFloat)] = [(17, 57), (14, 37)]
+    // 持ち手の端の丸みが重りとの境目で欠けて見えないよう、持ち手は重りの中まで少し伸ばす
+    var paths = [roundRect(50 - inner - 2, 50 - bar / 2, (inner + 2) * 2, bar, 3)]
+    var x = inner
+    for plate in plates {
+        let r = plate.width * 0.3
+        paths.append(roundRect(50 + x, 50 - plate.height / 2, plate.width, plate.height, r))
+        paths.append(roundRect(50 - x - plate.width, 50 - plate.height / 2, plate.width, plate.height, r))
+        x += plate.width + gap
+    }
+    return paths
+}()
+
+/// App アイコン。黒の斜めのグラデーションに、斜めに置いたライムのダンベルと、その下の柔らかい影
 func drawAppIcon(in ctx: CGContext, size: CGFloat) {
     let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
                               colors: [rgb(0x2a2d33), rgb(0x0e0f12)] as CFArray, locations: [0, 1])!
     ctx.drawLinearGradient(gradient, start: CGPoint(x: 0, y: size), end: CGPoint(x: size, y: 0), options: [])
     ctx.saveGState()
+    // 影は下へ少しずらす。CoreGraphics は y が上向きなので、下は負の向き
+    ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.035), blur: size * 0.06, color: rgb(0x000000, alpha: 0.55))
     ctx.translateBy(x: size / 2, y: size / 2)
     // 左下から右上へ上がる向き。CoreGraphics は y が上向きなので、左回りに 35°
     ctx.rotate(by: 35 * .pi / 180)
     ctx.translateBy(x: -size / 2, y: -size / 2)
-    fill(dumbbell, in: ctx, rect: CGRect(x: size * 0.12, y: size * 0.12, width: size * 0.76, height: size * 0.76),
+    // 重りの外の端が中心から 53.5 なので、それが 38%(中心から角までの余白を残す長さ)に収まるよう縮める
+    let scale: CGFloat = 0.38 / 0.535
+    let side = size * scale
+    fill(appIconDumbbell, in: ctx, rect: CGRect(x: (size - side) / 2, y: (size - side) / 2, width: side, height: side),
          color: rgb(0xc8f23c))
     ctx.restoreGState()
 }

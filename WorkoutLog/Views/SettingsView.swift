@@ -113,7 +113,7 @@ struct AppSettingsForm: View {
                     ForEach(CardSize.cards, id: \.self) { size in
                         Text(size.label).tag(size)
                     }
-                    // カードの大中小とは並べ方が違うので、区切って下に置く
+                    // カードとは並べ方が違うので、区切って下に置く
                     Divider()
                     Text(CardSize.list.label).tag(CardSize.list)
                 }

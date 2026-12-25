@@ -38,6 +38,19 @@ struct ExerciseSearchTests {
     }
 }
 
+struct CardSizeTests {
+    @Test func 呼び名をずらす前に選んだ表示を同じ見た目で読む() {
+        #expect(CardSize(rawValue: "large") == .medium)
+        #expect(CardSize(rawValue: "medium") == .small)
+        #expect(CardSize(rawValue: "small") == .extraSmall)
+        #expect(CardSize(rawValue: "list") == .list)
+    }
+
+    @Test func 設定の選択肢にすべての表示が1つずつ並ぶ() {
+        #expect(CardSize.cards + [.list] == CardSize.allCases)
+    }
+}
+
 struct CardRowsTests {
     @Test func 同じ大きさは1行に入るだけ並べる() {
         #expect(CardRows.pack(Array(repeating: 4, count: 7)) == [0..<3, 3..<6, 6..<7])
@@ -46,7 +59,7 @@ struct CardRowsTests {
     }
 
     @Test func 大きさが混ざると入らないカードを次の行に送る() {
-        // 大(6)+中(4) の後に中(4)は入らない。小(3)+小(3)+大(6) はちょうど入る
+        // 中(6)+小(4) の後に小(4)は入らない。極小(3)+極小(3)+中(6) はちょうど入る
         #expect(CardRows.pack([6, 4, 4, 3, 3, 6]) == [0..<2, 2..<5, 5..<6])
         #expect(CardRows.pack([3, 3, 6, 4]) == [0..<3, 3..<4])
     }

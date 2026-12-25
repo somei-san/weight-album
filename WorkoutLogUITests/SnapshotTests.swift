@@ -150,19 +150,14 @@ class SnapshotTests: XCTestCase {
     func testHomeCardSizes() {
         let exercises = [("ブルガリアンスクワット", "leg"), ("ベンチプレス", "chest"), ("懸垂", "back"),
                          ("サイドレイズ", "shoulder"), ("アームカール", "arm")]
-        launch(["-home.cardSize", "large"], exercises: exercises)
-        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない")
-        snapshot("1-large")
-
-        app.terminate()
-        launch(["-home.cardSize", "small"], exercises: exercises)
-        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない")
-        snapshot("2-small")
-
-        app.terminate()
-        launch(["-home.cardSize", "list"], exercises: exercises)
-        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目の行が出ない")
-        snapshot("3-list")
+        // 起動の引数には、設定に保存する値（CardSize の rawValue）を渡す。「カード 小」は初期値なので testHome で撮っている
+        let sizes = [("extraLarge", "1-large"), ("large", "2-medium"), ("small", "3-extra-small"), ("list", "4-list")]
+        for (size, name) in sizes {
+            launch(["-home.cardSize", size], exercises: exercises)
+            XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない: \(size)")
+            snapshot(name)
+            app.terminate()
+        }
     }
 
     /// 種目を足す画面と設定の画面を、1 回の起動で続けて撮る。種目を足す画面はキャンセルで閉じ、データベースを空のまま設定に移る。

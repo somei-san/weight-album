@@ -51,8 +51,9 @@ extension View {
     }
 }
 
-/// シートの右上の「保存して閉じる」ボタン。左上の×（保存せずに閉じる）と見た目で分けるため、✓と丸い縁をアクセントの色で描く。
-/// 塗りつぶすと目立ちすぎるので、記録の画面の「次へ」と同じく、地は塗らずに色を線にだけ使う。
+/// シートの右上の「保存して閉じる」ボタン。左上の×（保存せずに閉じる）と見た目で分けるため、✓をアクセントの色で描く。
+/// 丸は×や「‹」と同じツールバーのガラスの丸のまま。以前は丸い縁もアクセントの色で描いていたが、
+/// 太い✓と緑の縁が圧迫感を与えたので、色は✓だけにした（#154）
 /// 名前（読み上げと UI テストで使う）は「追加」「完了」など、今までの文字のまま渡す。
 /// 記録の画面では、左上の「‹」の代わりに置く（入れたセットはその場で保存しているので、戻るのも「保存して戻る」になる）
 struct ConfirmToolbarItem: ToolbarContent {
@@ -74,7 +75,8 @@ struct ConfirmToolbarItem: ToolbarContent {
 
     var body: some ToolbarContent {
         if #available(iOS 26.0, *) {
-            // ツールバーの枠には縁を描けないので、枠は消して、自前のガラスの丸に縁を描く
+            // ツールバーに任せると、確定の位置の✓は緑のベタ塗りになり、ほかの位置では✓の色が付かない。
+            // そこで枠は消して、自前のガラスの丸に緑の✓を置く
             ToolbarItem(placement: placement) {
                 Button(title, systemImage: "checkmark", action: action)
                     .buttonStyle(ConfirmCircleButtonStyle())
@@ -93,20 +95,18 @@ struct ConfirmToolbarItem: ToolbarContent {
     }
 }
 
-/// ガラスの丸に、アクセントの色の✓と細い縁。押せないときは✓も縁も薄い灰色にする
+/// ガラスの丸に、アクセントの色の✓。縁は付けず、✓の太さも「‹」「×」に近づける（#154）。押せないときは✓を薄い灰色にする
 @available(iOS 26.0, *)
 private struct ConfirmCircleButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let color = isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary)
         configuration.label
             .labelStyle(.iconOnly)
-            .font(.system(size: 19, weight: .semibold))
-            .foregroundStyle(color)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
             .frame(width: 44, height: 44)
             .glassEffect(.regular.interactive(), in: .circle)
-            .overlay(Circle().strokeBorder(color, lineWidth: 1.5))
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.circle)
     }

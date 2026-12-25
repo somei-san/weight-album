@@ -3,18 +3,9 @@ name: test
 on:
   push:
     branches: [main]
-  # アプリのビルドにもテストの実行にも使わないファイルだけを変えた PR は、アプリもテストも main と同じで、
-  # 回しても結果が変わらないので回さない。ここにはそういうファイルだけを足す。
-  # main に必須のチェックを置くと、回さなかった PR のチェックが待ちのまま残ってマージできなくなる
+  # main は「CI の結果」が成功しないとマージできない（必須のチェック）。必須のチェックは、ワークフローが起動しないと
+  # 待ちのまま残ってマージできなくなるので、PR では必ず起動させ、テストを回すかどうかは changes ジョブで決める
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '.gitignore'
-      - 'scripts/test.sh'
-      - 'scripts/install-device.sh'
-      - 'scripts/schedule-install.sh'
-      - 'scripts/make-icons.swift'
-      - '.github/dependabot.yml'
 
 # PR は最新の push の結果だけ見ればよいので、前の実行を止める。
 # main は push ごとに結果を残したいので、実行ごとに別のグループにして、待っている実行も取り消させない
@@ -23,25 +14,77 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # 1 台のシミュレーターで全部を回すと時間がかかるので、テストを 4 つのジョブに分けて、別々の runner で同時に回す。
-  # テストの時間がどのジョブも 5 分前後になるように分けている。テストを足して偏ったら、分け方を見直す
+  # アプリのビルドにもテストの実行にも使わないファイルだけを変えた PR は、アプリもテストも main と同じで、
+  # 回しても結果が変わらないのでテストを回さない。ignore にはそういうファイルだけを足す
+  #
+  # main への push は、同じ中身（git の tree）のテストが PR で通っていれば、もう一度回さない。同時に使える Mac は 5 台までで、
+  # main の分が PR の分を待たせるため。通ったかを調べられなかったときは、テストを回す
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      app: ${{ steps.check.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: テストを回す変更があるか調べる
+        id: check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            tree=$(git rev-parse 'HEAD^{tree}')
+            app=true
+            # 実行の成功だけでは、テストを飛ばした PR も含むので、テストのジョブが成功しているかまで見る
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?event=pull_request&status=success&per_page=100" \
+              --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .id") || runs=
+            for run in $runs; do
+              passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.name | startswith("test (")) | .conclusion] | length > 0 and all(. == "success")') || passed=
+              if [ "$passed" = true ]; then
+                echo "同じ中身のテストが PR で通っている: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+                app=false
+                break
+              fi
+            done
+            echo "app=$app" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ignore='^(docs/.*|\.gitignore|scripts/test\.sh|scripts/install-device\.sh|scripts/schedule-install\.sh|scripts/make-icons\.swift|\.github/dependabot\.yml)$'
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          echo "$changed"
+          if echo "$changed" | grep -qvE "$ignore"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 1 台のシミュレーターで全部を回すと時間がかかるので、テストを 3 つのジョブに分けて、別々の runner で同時に回す。
+  # ジョブごとにビルドやシミュレーターの起動に 8 分ほどかかり、同時に使える Mac も 5 台までなので、これより増やさない。
+  # テストの時間がどのジョブも 7 分前後になるように分けている。テストを足して偏ったら、分け方を見直す
   test:
     name: test (${{ matrix.name }})
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: 記録の操作と通し
-            ui: -only-testing:WorkoutLogUITests/RecordTests -only-testing:WorkoutLogUITests/WalkthroughTests
-          - name: 見た目のライト・標準
-            ui: -only-testing:WorkoutLogUITests/SnapshotTests
-          - name: 単体と見た目のダーク・標準とライト・XXXL
+          - name: 単体と記録の操作と通しとスクロール
             unit: true
-            ui: -only-testing:WorkoutLogUITests/DarkSnapshotTests -only-testing:WorkoutLogUITests/LargeTextSnapshotTests
-          - name: 種目の操作と見た目のダーク・XXXL
-            ui: -only-testing:WorkoutLogUITests/ExerciseTests -only-testing:WorkoutLogUITests/PartReorderTests -only-testing:WorkoutLogUITests/HomeScrollTests -only-testing:WorkoutLogUITests/DarkLargeTextSnapshotTests
+            ui: -only-testing:WorkoutLogUITests/RecordTests -only-testing:WorkoutLogUITests/WalkthroughTests -only-testing:WorkoutLogUITests/HomeScrollTests
+          - name: 見た目のライト・標準とダーク・標準
+            ui: -only-testing:WorkoutLogUITests/SnapshotTests -only-testing:WorkoutLogUITests/DarkSnapshotTests
+          - name: 種目の操作と見た目の XXXL
+            ui: -only-testing:WorkoutLogUITests/ExerciseTests -only-testing:WorkoutLogUITests/PartReorderTests -only-testing:WorkoutLogUITests/LargeTextSnapshotTests -only-testing:WorkoutLogUITests/DarkLargeTextSnapshotTests
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -52,7 +95,7 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      # 依存のパッケージを毎回 GitHub から取ると、5 つのジョブが同時に取るので 8 分ほどかかる。取ったものを残して使い回す。
+      # 依存のパッケージを毎回 GitHub から取ると、複数のジョブが同時に取るので 8 分ほどかかる。取ったものを残して使い回す。
       # 使い回すときは、ビルドで -skipPackageUpdates を付けて、新しい版が無いかを GitHub に問い合わせない（問い合わせに 5 分かかった）。
       # そのため依存の版は、キャッシュにある版のままになる。project.yml を変えたときに新しい版を取るよう、
       # キーは project.yml だけで決め、前方一致で古いキャッシュを復元させない（restore-keys を付けない）
@@ -95,6 +138,8 @@ jobs:
           xcrun simctl launch "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
           sleep 10
           xcrun simctl terminate "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
+          # シミュレーターの負荷が下がらずにテストが固まったことがあるので、固まったときに比べられるよう負荷を残す
+          uptime
 
       # 単体テストと UI テストの段階は、プロジェクトを開かずに、ビルドが作った xctestrun を指定して回す。
       # プロジェクトを指定すると、テストを回すたびに依存のパッケージの解決をやり直す。
@@ -110,6 +155,9 @@ jobs:
 
       # 失敗したテストを 1 回だけ回し直す。アプリの起動が止まって落ちたときの備え。
       # 基準の画像が無いスナップショットは、記録せずに失敗させる。記録すると、回し直しで通ってしまうため
+      # 1 つのテストが 5 分を超えたら、そのテストを名前付きで失敗させる。CI のシミュレーターで止まったときに、
+      # ジョブの時間切れより先に結果を残し、どのテストで止まったかを分かるようにするため（#140 の PR で、
+      # 時間切れで取り消されたジョブはログも結果も残らず、どこで止まったか分からなかった）
       - name: UI テスト
         if: ${{ !cancelled() }}
         # 多くのスナップショットが合わないと、回し直しで時間がかかる。ジョブの上限の時間で打ち切られると
@@ -123,6 +171,9 @@ jobs:
           -destination "id=$SIMULATOR_ID"
           ${{ matrix.ui }}
           -retry-tests-on-failure -test-iterations 2
+          -test-timeouts-enabled YES
+          -default-test-execution-time-allowance 300
+          -maximum-test-execution-time-allowance 300
           -resultBundlePath results/ui.xcresult
 
       - name: テスト結果を残す
@@ -135,3 +186,25 @@ jobs:
           name: xcresult-${{ strategy.job-index }}
           path: results/
           retention-days: 3
+
+  # main の必須のチェックはこのジョブだけにする。テストのジョブを必須にすると、テストを回さなかった PR で
+  # チェックが待ちのまま残る。テストを回さなかったときは、ここが成功で終わる
+  result:
+    name: CI の結果
+    needs: [changes, test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: テストがすべて通ったか、回さなくてよかったかを確かめる
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          APP: ${{ needs.changes.outputs.app }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "changes=$CHANGES app=$APP test=$TEST"
+          [ "$CHANGES" = success ] || exit 1
+          if [ "$APP" = true ]; then
+            [ "$TEST" = success ]
+          else
+            [ "$TEST" = skipped ]
+          fi

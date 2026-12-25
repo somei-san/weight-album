@@ -83,6 +83,9 @@ struct CSVImportView: View {
                 result
             }
         }
+        // CI のシミュレーターでだけ、画面に移った後も右端のスクロールのつまみが消えずに写り、見た目の回帰テストが
+        // 毎回落ちた（#154 の PR 160）。説明を読むだけの画面で、つまみが無くても困らないので出さない
+        .scrollIndicators(.hidden)
         .navigationTitle("CSV の読み込み")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $pending) { pending in

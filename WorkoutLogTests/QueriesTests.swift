@@ -131,7 +131,7 @@ struct QueriesTests {
     }
 
     @Test func 記録が無ければCSVは見出しの行だけ() throws {
-        let csv = try database.reader.read(CSVExport.make)
+        let csv = try database.reader.read { db in try CSVExport.make(db) }
         #expect(csv == "種目,部位,日付,時刻,セット,重さ(kg),回数,RPE,RIR,メモ\r\n")
     }
 }

@@ -396,6 +396,8 @@ class SnapshotTests: XCTestCase {
         app.card("Bench Press").tap()
         app.buttons["New Session"].tap()
         XCTAssertTrue(app.buttons["Add Set"].waitToAppear(timeout: 5))
+        // 最初からある空の行の欄が出る前に addSet を呼ぶと、行をもう 1 つ足してしまう
+        XCTAssertTrue(app.textFields.matching(identifier: "重さと回数").element(boundBy: 1).waitToAppear(timeout: 5))
         try app.addSet(weight: "102.5", reps: "10")
         app.buttons["Repeat Last Set"].tap()
         XCTAssertTrue(app.textFields.matching(identifier: "重さと回数").element(boundBy: 3).waitToAppear(timeout: 5))

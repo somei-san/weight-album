@@ -44,10 +44,11 @@ struct ExerciseDeleteView: View {
                 }
                 .padding()
             }
+            .themedList()
             .navigationTitle("種目を削除")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ThemedToolbarItems(placement: .cancellationAction) {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
             }

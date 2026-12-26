@@ -34,55 +34,60 @@ struct CSVImportView: View {
 
     var body: some View {
         Form {
-            // ほかのアプリから開いたときは、読めなかった理由を画面の下まで送らずに見せるため、結果を上に出す
-            if openedURL != nil {
-                result
-            }
-            Section {
-                Text("書き出す CSV と同じ列の CSV を読み込み、今ある記録に足します。同じ種目に同じ日付と時刻の記録が既にあれば、その記録は読み込みません。日付と時刻は、この端末のタイムゾーンの時刻として読みます。")
-                    .font(.callout)
-            }
-            Section("列") {
-                ForEach(Self.columns, id: \.name) { column in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(column.name)
-                        Text(column.rule)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+            Group {
+                // ほかのアプリから開いたときは、読めなかった理由を画面の下まで送らずに見せるため、結果を上に出す
+                if openedURL != nil {
+                    result
                 }
-            }
-            Section("例") {
-                ScrollView(.horizontal) {
-                    Text(CSVImport.sample.replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .newlines))
-                        .font(.footnote.monospaced())
-                        .fixedSize()
-                        .padding(.vertical, 4)
+                Section {
+                    Text("書き出す CSV と同じ列の CSV を読み込み、今ある記録に足します。同じ種目に同じ日付と時刻の記録が既にあれば、その記録は読み込みません。日付と時刻は、この端末のタイムゾーンの時刻として読みます。")
+                        .font(.callout)
                 }
-                // 見本は、ほかのアプリの記録と一緒に AI のアプリへ渡して、この形に整えてもらうのにも使う
-                ShareLink(item: CSVFile.sample, preview: SharePreview("\(CSVFile.sample.name).csv")) {
-                    Text("見本の CSV を書き出す")
-                }
-            }
-            Section {
-                Button("ファイルを選んで読み込む") { isImporting = true }
-                    .fileImporter(isPresented: $isImporting, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
-                        do {
-                            load(try result.get())
-                        } catch {
-                            problems = []
-                            message = "ファイルを読めません: \(error.localizedDescription)"
+                Section("列") {
+                    ForEach(Self.columns, id: \.name) { column in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(column.name)
+                            Text(column.rule)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                     }
-            } footer: {
-                if openedURL == nil, let message {
-                    Text(message)
+                }
+                Section("例") {
+                    ScrollView(.horizontal) {
+                        Text(CSVImport.sample.replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .newlines))
+                            .font(.footnote.monospaced())
+                            .fixedSize()
+                            .padding(.vertical, 4)
+                    }
+                    // 見本は、ほかのアプリの記録と一緒に AI のアプリへ渡して、この形に整えてもらうのにも使う
+                    ShareLink(item: CSVFile.sample, preview: SharePreview("\(CSVFile.sample.name).csv")) {
+                        Text("見本の CSV を書き出す")
+                    }
+                }
+                Section {
+                    Button("ファイルを選んで読み込む") { isImporting = true }
+                        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+                            do {
+                                load(try result.get())
+                            } catch {
+                                problems = []
+                                message = "ファイルを読めません: \(error.localizedDescription)"
+                            }
+                        }
+                } footer: {
+                    if openedURL == nil, let message {
+                        Text(message)
+                    }
+                }
+                if openedURL == nil {
+                    result
                 }
             }
-            if openedURL == nil {
-                result
-            }
+            .themedFormRow()
         }
+        .themedForm()
+        .themedBackButton(hidden: openedURL != nil)
         // CI のシミュレーターでだけ、画面に移った後も右端のスクロールのつまみが消えずに写り、見た目の回帰テストが
         // 毎回落ちた（#154 の PR 160）。説明を読むだけの画面で、つまみが無くても困らないので出さない
         .scrollIndicators(.hidden)
@@ -168,36 +173,40 @@ private struct CSVImportConfirmView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    LabeledContent("足す記録", value: "\(plan.records.count) 件")
-                    LabeledContent("足すセット", value: "\(plan.setCount) 件")
-                    if plan.skipped > 0 {
-                        LabeledContent("重なっていて読み込まない記録", value: "\(plan.skipped) 件")
-                    }
-                } footer: {
-                    if plan.records.isEmpty {
-                        Text("足す記録がありません。どの記録も、今ある記録と重なっています。")
-                    }
-                }
-                if !plan.newExercises.isEmpty {
-                    Section("新しく作る種目(\(plan.newExercises.count))") {
-                        ForEach(plan.newExercises, id: \.self) { Text($0) }
-                    }
-                }
-                if !plan.hiddenExercises.isEmpty {
+                Group {
                     Section {
-                        ForEach(plan.hiddenExercises, id: \.self) { Text($0) }
-                    } header: {
-                        Text("記録を足す非表示の種目(\(plan.hiddenExercises.count))")
+                        LabeledContent("足す記録", value: "\(plan.records.count) 件")
+                        LabeledContent("足すセット", value: "\(plan.setCount) 件")
+                        if plan.skipped > 0 {
+                            LabeledContent("重なっていて読み込まない記録", value: "\(plan.skipped) 件")
+                        }
                     } footer: {
-                        Text("ホームの「非表示の種目」の中にあります。")
+                        if plan.records.isEmpty {
+                            Text("足す記録がありません。どの記録も、今ある記録と重なっています。")
+                        }
+                    }
+                    if !plan.newExercises.isEmpty {
+                        Section("新しく作る種目(\(plan.newExercises.count))") {
+                            ForEach(plan.newExercises, id: \.self) { Text($0) }
+                        }
+                    }
+                    if !plan.hiddenExercises.isEmpty {
+                        Section {
+                            ForEach(plan.hiddenExercises, id: \.self) { Text($0) }
+                        } header: {
+                            Text("記録を足す非表示の種目(\(plan.hiddenExercises.count))")
+                        } footer: {
+                            Text("ホームの「非表示の種目」の中にあります。")
+                        }
                     }
                 }
+                .themedFormRow()
             }
+            .themedForm()
             .navigationTitle("読み込む内容")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ThemedToolbarItems(placement: .cancellationAction) {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
                 ConfirmToolbarItem("読み込む", isDisabled: plan.records.isEmpty, action: onImport)

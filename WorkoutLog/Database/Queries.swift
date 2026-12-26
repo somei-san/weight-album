@@ -75,6 +75,11 @@ extension RecordSummary {
 }
 
 extension WorkoutRecord {
+    /// トレーニングした日の数。同じ日に何種目やっても 1 回と数える。日付は、記録した場所の時刻で決める
+    static func fetchTrainingDayCount(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(DISTINCT date(performedAt, utcOffset || ' minutes')) FROM record") ?? 0
+    }
+
     func fetchSets(_ db: Database) throws -> [WorkoutSet] {
         guard let id else { return [] }
         return try WorkoutSet.filter(Column("recordId") == id).order(Column("position")).fetchAll(db)

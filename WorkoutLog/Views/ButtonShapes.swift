@@ -99,8 +99,17 @@ struct ConfirmToolbarItem: ToolbarContent {
 @available(iOS 26.0, *)
 private struct ConfirmCircleButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.theme) private var theme
 
-    func makeBody(configuration: Configuration) -> some View {
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if theme.isJacket {
+            JacketConfirmLabel(configuration: configuration)
+        } else {
+            circle(configuration)
+        }
+    }
+
+    private func circle(_ configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.iconOnly)
             .font(.system(size: 17, weight: .medium))

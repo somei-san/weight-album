@@ -14,6 +14,29 @@ struct QueriesTests {
         try Date(utc, strategy: .iso8601)
     }
 
+    @Test func トレーニングの通算は記録した場所の日付で1日を1回と数える() throws {
+        let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        let count = try database.writer.write { db in
+            #expect(try WorkoutRecord.fetchTrainingDayCount(db) == 0)
+            for (name, utcs) in [
+                // 東京では 10-17 の朝と夜。UTC では日付が分かれる
+                ("ベンチプレス", ["2026-10-16T23:00:00Z", "2026-10-17T10:00:00Z"]),
+                // 10-17 の別の種目と、10-18 の 0 時
+                ("スクワット", ["2026-10-17T11:00:00Z", "2026-10-17T15:00:00Z"]),
+            ] {
+                var exercise = Exercise(name: name, part: .chest)
+                try exercise.insert(db)
+                for utc in utcs {
+                    var record = WorkoutRecord(exerciseId: exercise.id!, performedAt: try date(utc), timeZone: tokyo)
+                    try record.insert(db)
+                }
+            }
+            return try WorkoutRecord.fetchTrainingDayCount(db)
+        }
+        #expect(count == 2)
+        #expect(JacketMarks.serialNumber(count) == "No. 0000002")
+    }
+
     @Test func 頻度は記録した場所の日付で数える() throws {
         let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         let cards = try database.writer.write { db in

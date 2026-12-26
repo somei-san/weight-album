@@ -76,7 +76,7 @@ extension XCUIApplication {
         // 入力欄の外にいる空の欄の値は「–」、入力中の空の欄の値は空文字になる
         let isEmpty = { (i: Int) in ["", "–"].contains(fields.element(boundBy: i).value as? String) }
         if count < 2 || !isEmpty(count - 2) || !isEmpty(count - 1) {
-            buttons["セットを追加"].tap()
+            buttons.matching(NSPredicate(format: "label IN %@", ["セットを追加", "Add Set"])).firstMatch.tap()
             XCTAssertTrue(fields.element(boundBy: count + 1).waitToAppear(timeout: 5))
             count += 2
         }

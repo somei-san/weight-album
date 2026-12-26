@@ -57,7 +57,7 @@ struct HistoryView: View {
                     }
                 }
             } header: {
-                Text(columns.map(\.label).joined(separator: " / ") + (columns.contains { $0 != .setCount } ? "(kg)" : ""))
+                Text(columns.map(\.heading).joined(separator: " / "))
             }
         }
         .listStyle(.plain)

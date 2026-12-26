@@ -4,16 +4,28 @@ import GRDB
 enum Part: String, Codable, CaseIterable, Sendable {
     case chest, shoulder, back, arm, abs, leg, other
 
-    var label: String {
-        switch self {
-        case .chest: "胸"
-        case .shoulder: "肩"
-        case .back: "背中"
-        case .arm: "腕"
-        case .abs: "腹"
-        case .leg: "足"
-        case .other: "その他"
+    var label: String { label(in: .current) }
+
+    /// CSV の部位の列は、書き出したときと違う言語でも読み込めるようにするので、画面の文字の一覧ではなくここに両方を持つ
+    func label(in language: AppLanguage) -> String {
+        let name: (japanese: String, english: String) = switch self {
+        case .chest: ("胸", "Chest")
+        case .shoulder: ("肩", "Shoulders")
+        case .back: ("背中", "Back")
+        case .arm: ("腕", "Arms")
+        case .abs: ("腹", "Abs")
+        case .leg: ("足", "Legs")
+        case .other: ("その他", "Other")
         }
+        return language == .japanese ? name.japanese : name.english
+    }
+
+    /// CSV の部位の列の値から。どの言語の名前でも読み、英語は大文字と小文字を区別しない
+    init?(csvLabel: String) {
+        guard let part = Part.allCases.first(where: { part in
+            AppLanguage.allCases.contains { part.label(in: $0).caseInsensitiveCompare(csvLabel) == .orderedSame }
+        }) else { return nil }
+        self = part
     }
 }
 

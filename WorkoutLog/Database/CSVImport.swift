@@ -57,7 +57,7 @@ enum CSVImport {
         var line: Int?
         var message: String
 
-        var text: String { line.map { "\($0) 行目: \(message)" } ?? message }
+        var text: String { line.map { String(localized: "\($0) 行目: \(message)") } ?? message }
     }
 
     struct Failure: Error {
@@ -83,7 +83,7 @@ enum CSVImport {
     /// ファイルの中身を読み、1 回の記録にまとめる。1 行でも読めなければ、読めない行をすべて返す
     static func records(_ data: Data) -> Result<[ImportRecord], Failure> {
         guard let text = decode(data) else {
-            return .failure(Failure(problems: [Problem(message: "文字コードが UTF-8 でも Shift_JIS でもありません。UTF-8 で保存し直します")]))
+            return .failure(Failure(problems: [Problem(message: String(localized: "文字コードが UTF-8 でも Shift_JIS でもありません。UTF-8 で保存し直します"))]))
         }
         return records(text)
     }
@@ -92,11 +92,11 @@ enum CSVImport {
         let parsed = fields(text)
         var problems = parsed.problems
         guard let first = parsed.lines.first else {
-            return .failure(Failure(problems: problems + [Problem(message: "ファイルが空です")]))
+            return .failure(Failure(problems: problems + [Problem(message: String(localized: "ファイルが空です"))]))
         }
-        guard first.fields == CSVExport.header else {
-            let header = CSVExport.header.joined(separator: ",")
-            return .failure(Failure(problems: [Problem(line: first.line, message: "列の見出しを「\(header)」にします")] + problems))
+        guard AppLanguage.allCases.contains(where: { CSVExport.header(in: $0) == first.fields }) else {
+            let header = CSVExport.header(in: .current).joined(separator: ",")
+            return .failure(Failure(problems: [Problem(line: first.line, message: String(localized: "列の見出しを「\(header)」にします"))] + problems))
         }
         var rows: [(line: Int, record: ImportRecord, setNumber: Int?)] = []
         for line in parsed.lines.dropFirst() {
@@ -106,7 +106,7 @@ enum CSVImport {
             }
         }
         if problems.isEmpty, rows.isEmpty {
-            problems.append(Problem(message: "記録の行がありません"))
+            problems.append(Problem(message: String(localized: "記録の行がありません")))
         }
 
         // 同じ「種目・部位・日付・時刻」の行を、出てきた順に 1 回の記録にまとめる
@@ -125,14 +125,14 @@ enum CSVImport {
             for row in group {
                 guard let setNumber = row.setNumber else { continue }
                 if let line = seen[setNumber] {
-                    problems.append(Problem(line: row.line, message: "\(line) 行目と同じ記録で、セットが同じ \(setNumber) です"))
+                    problems.append(Problem(line: row.line, message: String(localized: "\(line) 行目と同じ記録で、セットが同じ \(setNumber) です")))
                 }
                 seen[setNumber] = seen[setNumber] ?? row.line
             }
             // メモは 1 行だけに書いてもよい。空でない行どうしでメモが違うときは、どれを使うか決められない
             let memos = group.filter { !$0.record.memo.isEmpty }
             if let first = memos.first, let other = memos.first(where: { $0.record.memo != first.record.memo }) {
-                problems.append(Problem(line: other.line, message: "\(first.line) 行目と同じ記録で、メモが違います。同じメモにするか、1 行だけに書きます"))
+                problems.append(Problem(line: other.line, message: String(localized: "\(first.line) 行目と同じ記録で、メモが違います。同じメモにするか、1 行だけに書きます")))
             }
             var record = group[0].record
             record.memo = memos.first?.record.memo ?? ""
@@ -147,30 +147,32 @@ enum CSVImport {
     /// 書き出す CSV は、メモだけの記録をこの形の 1 行にするため。
     /// 値の範囲は、記録の画面がセットとして扱う範囲(RecordView.SetRow)に合わせる
     private static func row(_ fields: [String]) -> Result<(ImportRecord, Int?), Failure> {
-        guard fields.count == CSVExport.header.count else {
-            return .failure(Failure(problems: [Problem(message: "列が \(CSVExport.header.count) 個ではなく \(fields.count) 個です")]))
+        let columnCount = CSVExport.header(in: .current).count
+        guard fields.count == columnCount else {
+            return .failure(Failure(problems: [Problem(message: String(localized: "列が \(columnCount) 個ではなく \(fields.count) 個です"))]))
         }
         // メモ以外は、前後の空白を取り除いて読む
         let value = fields.map { $0.trimmingCharacters(in: .whitespaces) }
         var problems: [String] = []
 
         let name = value[0]
-        if name.isEmpty { problems.append("種目が空です") }
-        let part = Part.allCases.first { $0.label == value[1] }
+        if name.isEmpty { problems.append(String(localized: "種目が空です")) }
+        let part = Part(csvLabel: value[1])
         if part == nil {
-            problems.append("部位「\(value[1])」は読めません。\(Part.allCases.map(\.label).joined(separator: "・"))のどれかにします")
+            let parts = Part.allCases.map(\.label).joined(separator: String(localized: "・"))
+            problems.append(String(localized: "部位「\(value[1])」は読めません。\(parts)のどれかにします"))
         }
         let date = numbers(value[2], separator: "/", digits: [4...4, 1...2, 1...2])
         let time = numbers(value[3], separator: ":", digits: [1...2, 2...2])
         var at: LocalTime?
         if let date, let time {
             let components = DateComponents(calendar: Calendar(identifier: .gregorian), year: date[0], month: date[1], day: date[2])
-            if !components.isValidDate { problems.append("日付「\(value[2])」はありません") }
-            if time[0] > 23 || time[1] > 59 { problems.append("時刻「\(value[3])」はありません") }
+            if !components.isValidDate { problems.append(String(localized: "日付「\(value[2])」はありません")) }
+            if time[0] > 23 || time[1] > 59 { problems.append(String(localized: "時刻「\(value[3])」はありません")) }
             at = LocalTime(year: date[0], month: date[1], day: date[2], hour: time[0], minute: time[1])
         }
-        if date == nil { problems.append("日付「\(value[2])」は読めません。2026/11/07 の形にします") }
-        if time == nil { problems.append("時刻「\(value[3])」は読めません。19:30 の形にします") }
+        if date == nil { problems.append(String(localized: "日付「\(value[2])」は読めません。2026/11/07 の形にします")) }
+        if time == nil { problems.append(String(localized: "時刻「\(value[3])」は読めません。19:30 の形にします")) }
         if value[4...8].allSatisfy(\.isEmpty), !fields[9].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             guard problems.isEmpty, let part, let at else {
                 return .failure(Failure(problems: problems.map { Problem(message: $0) }))
@@ -178,15 +180,15 @@ enum CSVImport {
             return .success((ImportRecord(exercise: name, part: part, at: at, memo: fields[9], sets: []), nil))
         }
         let setNumber = integer(value[4]).flatMap { $0 >= 1 ? $0 : nil }
-        if setNumber == nil { problems.append("セット「\(value[4])」は読めません。1 以上の整数にします") }
+        if setNumber == nil { problems.append(String(localized: "セット「\(value[4])」は読めません。1 以上の整数にします")) }
         let weight = decimal(value[5])
-        if weight == nil { problems.append("重さ「\(value[5])」は読めません。0 以上の数にします") }
+        if weight == nil { problems.append(String(localized: "重さ「\(value[5])」は読めません。0 以上の数にします")) }
         let reps = integer(value[6]).flatMap { $0 >= 1 ? $0 : nil }
-        if reps == nil { problems.append("回数「\(value[6])」は読めません。1 以上の整数にします") }
+        if reps == nil { problems.append(String(localized: "回数「\(value[6])」は読めません。1 以上の整数にします")) }
         let rpe = value[7].isEmpty ? nil : decimal(value[7]).flatMap { (1...10).contains($0) ? $0 : nil }
-        if !value[7].isEmpty, rpe == nil { problems.append("RPE「\(value[7])」は読めません。空か、1〜10 の数にします") }
+        if !value[7].isEmpty, rpe == nil { problems.append(String(localized: "RPE「\(value[7])」は読めません。空か、1〜10 の数にします")) }
         let rir = value[8].isEmpty ? nil : integer(value[8])
-        if !value[8].isEmpty, rir == nil { problems.append("RIR「\(value[8])」は読めません。空か、0 以上の整数にします") }
+        if !value[8].isEmpty, rir == nil { problems.append(String(localized: "RIR「\(value[8])」は読めません。空か、0 以上の整数にします")) }
 
         guard problems.isEmpty, let part, let at, let setNumber, let weight, let reps else {
             return .failure(Failure(problems: problems.map { Problem(message: $0) }))
@@ -274,7 +276,7 @@ enum CSVImport {
             }
         }
         if quoted {
-            return (lines, [Problem(line: start, message: "ダブルクォート「\"」が閉じていません")])
+            return (lines, [Problem(line: start, message: String(localized: "ダブルクォート「\"」が閉じていません"))])
         }
         endLine()
         return (lines, [])
@@ -322,7 +324,7 @@ enum CSVImport {
             }
             plan.records.append(record)
             if listed.insert(key).inserted {
-                let label = "\(key.name)(\(key.part.label))"
+                let label = String(localized: "\(key.name)(\(key.part.label))")
                 if let exercise = target[key] {
                     if exercise.isHidden { plan.hiddenExercises.append(label) }
                 } else {
@@ -365,12 +367,18 @@ enum CSVImport {
     // MARK: - 見本
 
     /// 読み込みの画面と見本の CSV に載せる行
-    static let sampleLines: [[String]] = [
-        CSVExport.header,
-        ["ベンチプレス", "胸", "2026/11/01", "19:30", "1", "60", "10", "7", "", "フォームを確かめる"],
-        ["ベンチプレス", "胸", "2026/11/01", "19:30", "2", "62.5", "8", "8", "", "フォームを確かめる"],
-        ["懸垂", "背中", "2026/11/03", "7:15", "1", "0", "8", "", "2", ""],
-    ]
+    static func sampleLines(in language: AppLanguage) -> [[String]] {
+        let text: (bench: String, pullUp: String, memo: String) = switch language {
+        case .japanese: ("ベンチプレス", "懸垂", "フォームを確かめる")
+        case .english: ("Bench Press", "Pull-Up", "Check form")
+        }
+        return [
+            CSVExport.header(in: language),
+            [text.bench, Part.chest.label(in: language), "2026/11/01", "19:30", "1", "60", "10", "7", "", text.memo],
+            [text.bench, Part.chest.label(in: language), "2026/11/01", "19:30", "2", "62.5", "8", "8", "", text.memo],
+            [text.pullUp, Part.back.label(in: language), "2026/11/03", "7:15", "1", "0", "8", "", "2", ""],
+        ]
+    }
 
-    static var sample: String { CSVExport.text(sampleLines) }
+    static var sample: String { CSVExport.text(sampleLines(in: .current)) }
 }

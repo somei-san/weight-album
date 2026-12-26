@@ -90,7 +90,7 @@ private struct PartBand: View {
             PartIcon(part: band.part)
             Text(band.part.label).font(.subheadline.bold())
             Text("\(band.names.count)").font(.caption).foregroundStyle(.secondary)
-            Text(band.names.joined(separator: "・"))
+            Text(band.names.joined(separator: String(localized: "・")))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -17,11 +17,11 @@ enum CardSize: String, Codable, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .large: "カード 大"
-        case .medium: "カード 中"
-        case .small: "カード 小"
-        case .extraSmall: "カード 極小"
-        case .list: "リスト"
+        case .large: String(localized: "カード 大")
+        case .medium: String(localized: "カード 中")
+        case .small: String(localized: "カード 小")
+        case .extraSmall: String(localized: "カード 極小")
+        case .list: String(localized: "リスト")
         }
     }
 

@@ -96,7 +96,7 @@ struct HomeView: View {
                 }
                 ThemedToolbarItems(placement: .topBarLeading) {
                     Menu {
-                        Picker("並べ替え [\(mode == .all ? "すべて" : "部位")]", selection: (mode == .all ? $sortAll : $sortPart).animation(motion)) {
+                        Picker(mode == .all ? "並べ替え [すべて]" : "並べ替え [部位]", selection: (mode == .all ? $sortAll : $sortPart).animation(motion)) {
                             ForEach(SortRule.allCases, id: \.self) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.inline)
@@ -254,7 +254,7 @@ struct HomeView: View {
 
     private var modePicker: some View {
         SegmentedChoice(title: "見方", selection: $mode.animation(motion),
-                        options: [(.all, "すべて"), (.part, "部位")], fillsWidth: false)
+                        options: [(.all, String(localized: "すべて")), (.part, String(localized: "home.mode.part", defaultValue: "部位"))], fillsWidth: false)
     }
 
     /// 部位の名前と種目のグリッドをまとめた区切り。名前を長押しすると並べ替えを始める。
@@ -528,13 +528,13 @@ private struct ExerciseCardView: View {
     /// 経過日数と最後に実施した日
     private var subtitle: String {
         guard let day = card.lastDay else { return elapsed }
-        return elapsed + " " + String(format: "%02d/%02d", day.month, day.day)
+        return elapsed + " " + Format.monthDay(day)
     }
 
     /// 経過日数だけ。まだ実施していなければ「未実施」
     private var elapsed: String {
-        guard let days = card.elapsedDays(today: today) else { return "未実施" }
-        return "\(days)日前"
+        guard let days = card.elapsedDays(today: today) else { return String(localized: "未実施") }
+        return String(localized: "\(days)日前")
     }
 }
 

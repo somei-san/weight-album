@@ -47,7 +47,7 @@ final class RecordModel {
 
     var previousText: String {
         guard let previousSets else { return "" }
-        return previousSets.isEmpty ? "なし" : Format.sets(previousSets)
+        return previousSets.isEmpty ? String(localized: "なし") : Format.sets(previousSets)
     }
 
     // MARK: - 読み込み

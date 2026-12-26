@@ -59,10 +59,10 @@ enum PartOrder {
 /// アプリの外観
 enum Appearance: String, CaseIterable, Sendable {
     case system, light, dark
-    /// 白い画面に、線だけの小さな氷の粒が散る外観（#175）
-    case gentlyWeeps
     /// 白一色のレコードのジャケットのような外観（#175）
     case whiteAlbum
+    /// 白い画面に、線だけの小さな氷の粒が散る外観（#175）
+    case gentlyWeeps
 
     static let initial = Appearance.dark
 
@@ -71,8 +71,8 @@ enum Appearance: String, CaseIterable, Sendable {
         case .system: "端末に合わせる"
         case .light: "ライト"
         case .dark: "ダーク"
-        case .gentlyWeeps: "ジェントリー・ウィープス"
         case .whiteAlbum: "ホワイトアルバム"
+        case .gentlyWeeps: "ジェントリー・ウィープス"
         }
     }
 
@@ -80,8 +80,8 @@ enum Appearance: String, CaseIterable, Sendable {
     var appIconName: String? {
         switch self {
         case .system, .light, .dark: nil
-        case .gentlyWeeps: "AppIconGentlyWeeps"
         case .whiteAlbum: "AppIconWhiteAlbum"
+        case .gentlyWeeps: "AppIconGentlyWeeps"
         }
     }
 }

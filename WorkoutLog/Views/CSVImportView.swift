@@ -19,18 +19,18 @@ struct CSVImportView: View {
         var plan: CSVImport.Plan
     }
 
-    private static let columns: [(name: String, rule: String)] = [
-        ("種目", "種目の名前。名前と部位が同じ種目があればその種目に足し、無ければ種目を作る"),
-        ("部位", Part.allCases.map(\.label).joined(separator: "・") + "のどれか"),
-        ("日付", "2026/11/07 の形"),
-        ("時刻", "19:30 の形(24 時間)。種目・部位・日付・時刻が同じ行は、1 回の記録にまとめる"),
-        ("セット", "1 回の記録の中の順番。1 以上の整数"),
-        ("重さ(kg)", "0 以上の数。小数も書ける"),
-        ("回数", "1 以上の整数"),
-        ("RPE", "空か、1〜10 の数"),
-        ("RIR", "空か、0 以上の整数"),
-        ("メモ", "空でもよい。同じ記録の行には、同じメモを書くか、1 行だけに書く"),
-    ]
+    private static let columns: [(name: String, rule: String)] = zip(CSVExport.header(in: .current), [
+        String(localized: "種目の名前。名前と部位が同じ種目があればその種目に足し、無ければ種目を作る"),
+        String(localized: "\(Part.allCases.map(\.label).joined(separator: String(localized: "・")))のどれか"),
+        String(localized: "2026/11/07 の形"),
+        String(localized: "19:30 の形(24 時間)。種目・部位・日付・時刻が同じ行は、1 回の記録にまとめる"),
+        String(localized: "1 回の記録の中の順番。1 以上の整数"),
+        String(localized: "0 以上の数。小数も書ける"),
+        String(localized: "1 以上の整数"),
+        String(localized: "空か、1〜10 の数"),
+        String(localized: "空か、0 以上の整数"),
+        String(localized: "空でもよい。同じ記録の行には、同じメモを書くか、1 行だけに書く"),
+    ]).map { (name: $0, rule: $1) }
 
     var body: some View {
         Form {
@@ -72,7 +72,7 @@ struct CSVImportView: View {
                                 load(try result.get())
                             } catch {
                                 problems = []
-                                message = "ファイルを読めません: \(error.localizedDescription)"
+                                message = String(localized: "ファイルを読めません: \(error.localizedDescription)")
                             }
                         }
                 } footer: {
@@ -149,16 +149,16 @@ struct CSVImportView: View {
                 pending = Pending(records: records, plan: plan)
             }
         } catch {
-            message = "ファイルを読めません: \(error.localizedDescription)"
+            message = String(localized: "ファイルを読めません: \(error.localizedDescription)")
         }
     }
 
     private func save(_ records: [CSVImport.ImportRecord]) {
         do {
             let plan = try database.writer.write { try CSVImport.save($0, records, timeZone: .current) }
-            message = "記録 \(plan.records.count) 件・セット \(plan.setCount) 件を読み込みました。"
+            message = String(localized: "記録 \(plan.records.count) 件・セット \(plan.setCount) 件を読み込みました。")
         } catch {
-            message = "記録を保存できません: \(error.localizedDescription)"
+            message = String(localized: "記録を保存できません: \(error.localizedDescription)")
         }
         pending = nil
     }
@@ -175,10 +175,10 @@ private struct CSVImportConfirmView: View {
             Form {
                 Group {
                     Section {
-                        LabeledContent("足す記録", value: "\(plan.records.count) 件")
-                        LabeledContent("足すセット", value: "\(plan.setCount) 件")
+                        LabeledContent("足す記録", value: String(localized: "\(plan.records.count) 件"))
+                        LabeledContent("足すセット", value: String(localized: "\(plan.setCount) 件"))
                         if plan.skipped > 0 {
-                            LabeledContent("重なっていて読み込まない記録", value: "\(plan.skipped) 件")
+                            LabeledContent("重なっていて読み込まない記録", value: String(localized: "\(plan.skipped) 件"))
                         }
                     } footer: {
                         if plan.records.isEmpty {

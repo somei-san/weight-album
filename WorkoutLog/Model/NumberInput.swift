@@ -36,11 +36,12 @@ enum NumberInput {
     static func rir(_ text: String) -> String { integer(text, digits: Limit.rir) }
 
     /// 数字と、最初の「.」1 つだけを残す。整数部は integer 桁、小数部は fraction 桁を超えた分を落とす
-    static func decimal(_ text: String, integer: Int = .max, fraction: Int = .max) -> String {
+    static func decimal(_ text: String, integer: Int = .max, fraction: Int = .max,
+                        decimalSeparator: String? = Locale.current.decimalSeparator) -> String {
         var hasDot = false
         var integerCount = 0
         var fractionCount = 0
-        return halfwidth(text).filter { c in
+        return halfwidth(text, decimalSeparator: decimalSeparator).filter { c in
             if c.isASCII, c.isNumber {
                 if hasDot {
                     fractionCount += 1
@@ -107,8 +108,10 @@ enum NumberInput {
         return (typed, String(Int(typed) ?? 0))
     }
 
-    /// 全角の文字を半角にする。日本語入力のまま打った数字と「．」を、取り除かずに残すため
-    private static func halfwidth(_ text: String) -> String {
-        text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text
+    /// 全角の文字を半角にする。日本語入力のまま打った数字と「．」を、取り除かずに残すため。
+    /// 小数点に「,」を使う地域では、キーパッドに「.」が無く「,」が出るので、「.」に直す
+    private static func halfwidth(_ text: String, decimalSeparator: String? = Locale.current.decimalSeparator) -> String {
+        let text = text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text
+        return decimalSeparator == "," ? text.replacingOccurrences(of: ",", with: ".") : text
     }
 }

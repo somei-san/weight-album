@@ -6,13 +6,19 @@ import UniformTypeIdentifiers
 /// すべてのセットを、1 セット 1 行の CSV にする。
 /// セットの無いメモだけの記録は、セットから RIR までを空にした 1 行にする。メモが書き出しから抜け落ちないようにするため
 enum CSVExport {
-    static let header = ["種目", "部位", "日付", "時刻", "セット", "重さ(kg)", "回数", "RPE", "RIR", "メモ"]
+    /// 列の見出し。書き出すときは画面と同じ言語にし、読み込むときはどの言語の見出しでも受け取る
+    static func header(in language: AppLanguage) -> [String] {
+        switch language {
+        case .japanese: ["種目", "部位", "日付", "時刻", "セット", "重さ(kg)", "回数", "RPE", "RIR", "メモ"]
+        case .english: ["Exercise", "Muscle", "Date", "Time", "Set", "Weight (kg)", "Reps", "RPE", "RIR", "Notes"]
+        }
+    }
 
-    static func make(_ db: Database) throws -> String {
+    static func make(_ db: Database, language: AppLanguage = .current) throws -> String {
         let exercises = Dictionary(uniqueKeysWithValues: try Exercise.fetchAll(db).map { ($0.id!, $0) })
         let records = try WorkoutRecord.order(Column("performedAt"), Column("id")).fetchAll(db)
         let setsByRecord = Dictionary(grouping: try WorkoutSet.order(Column("position")).fetchAll(db), by: \.recordId)
-        var lines = [header]
+        var lines = [header(in: language)]
         for record in records {
             guard let exercise = exercises[record.exerciseId] else { continue }
             let (date, time) = dateAndTime(record)
@@ -20,12 +26,12 @@ enum CSVExport {
             if sets.isEmpty {
                 // 中身の無い記録は書き出さない。メモだけの記録はメモを残す
                 guard !record.memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
-                lines.append([exercise.name, exercise.part.label, date, time, "", "", "", "", "", record.memo])
+                lines.append([exercise.name, exercise.part.label(in: language), date, time, "", "", "", "", "", record.memo])
                 continue
             }
             for (i, set) in sets.enumerated() {
                 lines.append([
-                    exercise.name, exercise.part.label, date, time, "\(i + 1)",
+                    exercise.name, exercise.part.label(in: language), date, time, "\(i + 1)",
                     Format.weight(set.weight), "\(set.reps)",
                     set.rpe.map(Format.weight) ?? "", set.rir.map(String.init) ?? "", record.memo,
                 ])
@@ -36,7 +42,7 @@ enum CSVExport {
 
     /// 記録した場所の時刻での、記録の日付(2026/11/07)と時刻(19:30)
     static func dateAndTime(_ record: WorkoutRecord) -> (date: String, time: String) {
-        let dateTime = Format.date(record.performedAt, timeZone: record.timeZone, time: true)
+        let dateTime = Format.numericDateTime(record.performedAt, timeZone: record.timeZone)
         return (String(dateTime.prefix(10)), String(dateTime.suffix(5)))
     }
 

@@ -68,11 +68,11 @@ enum Appearance: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .system: "端末に合わせる"
-        case .light: "ライト"
-        case .dark: "ダーク"
-        case .whiteAlbum: "ホワイトアルバム"
-        case .gentlyWeeps: "ジェントリー・ウィープス"
+        case .system: String(localized: "端末に合わせる")
+        case .light: String(localized: "ライト")
+        case .dark: String(localized: "ダーク")
+        case .whiteAlbum: String(localized: "ホワイトアルバム")
+        case .gentlyWeeps: String(localized: "ジェントリー・ウィープス")
         }
     }
 
@@ -94,7 +94,7 @@ enum IntensityKind: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .none: "非表示"
+        case .none: String(localized: "setting.hidden", defaultValue: "非表示")
         case .rpe: "RPE"
         case .rir: "RIR"
         }
@@ -109,9 +109,9 @@ enum SetTrailing: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .estimated1RM: "推定 1RM"
-        case .volume: "ボリューム"
-        case .none: "非表示"
+        case .estimated1RM: String(localized: "推定 1RM")
+        case .volume: String(localized: "ボリューム")
+        case .none: String(localized: "setting.hidden", defaultValue: "非表示")
         }
     }
 
@@ -140,18 +140,18 @@ enum HistoryColumn: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .volume: "ボリューム"
-        case .estimated1RM: "推定 1RM"
-        case .maxWeight: "最大重量"
-        case .topSet: "トップセット"
-        case .setCount: "セット数"
+        case .volume: String(localized: "ボリューム")
+        case .estimated1RM: String(localized: "推定 1RM")
+        case .maxWeight: String(localized: "最大重量")
+        case .topSet: String(localized: "トップセット")
+        case .setCount: String(localized: "セット数")
         }
     }
 
     /// 一覧の見出しに出す名前。単位は、見出しの最後にまとめず、重さの項目ごとに付ける。まとめると、最後の「セット数」の単位に見えるため
     var heading: String {
         switch self {
-        case .volume, .estimated1RM, .maxWeight, .topSet: label + "(kg)"
+        case .volume, .estimated1RM, .maxWeight, .topSet: String(localized: "\(label)(kg)")
         case .setCount: label
         }
     }
@@ -193,12 +193,12 @@ enum SortRule: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .elapsedDesc: "経過日数：降順"
-        case .elapsedAsc: "経過日数：昇順"
-        case .frequency4wDesc: "頻度(4 週間)：降順"
-        case .frequency4wAsc: "頻度(4 週間)：昇順"
-        case .frequency3mDesc: "頻度(3 か月)：降順"
-        case .frequency3mAsc: "頻度(3 か月)：昇順"
+        case .elapsedDesc: String(localized: "経過日数：降順")
+        case .elapsedAsc: String(localized: "経過日数：昇順")
+        case .frequency4wDesc: String(localized: "頻度(4 週間)：降順")
+        case .frequency4wAsc: String(localized: "頻度(4 週間)：昇順")
+        case .frequency3mDesc: String(localized: "頻度(3 か月)：降順")
+        case .frequency3mAsc: String(localized: "頻度(3 か月)：昇順")
         }
     }
 

@@ -33,11 +33,9 @@ extension XCUIElement {
 @MainActor
 extension XCUIApplication {
     /// 空のデータベースと空の設定で起動する。exercises の種目は、起動したときから入れておく。
-    /// languageIsEnglish なら端末の言語を英語にする。
-    /// 日付のシートのカレンダーの日のラベルは、アプリが日本語のロケールを指定していても英語で出たため
-    func launchEmpty(languageIsEnglish: Bool = false, exercises: [(name: String, part: String)] = []) {
-        launchArguments = ["-uiTesting"] + (languageIsEnglish ? ["-AppleLanguages", "(en)"] : [])
-            + Self.exerciseArguments(exercises)
+    /// シミュレーターの言語によらず、日本語で起動する
+    func launchEmpty(exercises: [(name: String, part: String)] = []) {
+        launchArguments = ["-uiTesting", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"] + Self.exerciseArguments(exercises)
         launchQuietly()
     }
 
@@ -112,7 +110,7 @@ extension XCUIApplication {
     func closeKeyboard() throws {
         guard keyboards.firstMatch.waitToAppear(timeout: 2) else { return }
         let start = Date()
-        staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "前回")).firstMatch.tap()
+        staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "前回", "Last time")).firstMatch.tap()
         // CI で、ここで押した後に XCTest がアプリのアニメーションの終わりの知らせを 60 秒待って受け取れず、
         // 以後の操作も毎回 60 秒待ちになって、テストが十数分かかったことがある。普段は 2 秒かからない。
         // XCTFail ではなくエラーを投げる。continueAfterFailure が true のテストは、XCTFail の後も操作を続けるため
@@ -128,11 +126,12 @@ extension XCUIApplication {
 
     /// 日付のシートのカレンダーで、前の月の 15 日を選ぶ。選べなければ false を返す
     func selectFifteenthOfPreviousMonth(in picker: XCUIElement) -> Bool {
-        // 日のボタンの読み上げの名前は、アプリの言語を日本語にしても「Monday, December 15」の形で付く
-        let currentLabel = picker.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " 15")).firstMatch.label
+        // 日のボタンの読み上げの名前は、「12月15日 月曜日」か「Monday, December 15」の形で付く
+        let isFifteenth = NSPredicate(format: "label ENDSWITH %@ OR label CONTAINS %@", " 15", "月15日")
+        let currentLabel = picker.buttons.matching(isFifteenth).firstMatch.label
         picker.buttons["DatePicker.PreviousMonth"].tap()
         // 切り替える前の月の 15 日を押さないように、切り替える前に読んだ名前とは違う名前の 15 日を探す
-        let day = picker.buttons.matching(NSPredicate(format: "label ENDSWITH %@ AND label != %@", " 15", currentLabel)).firstMatch
+        let day = picker.buttons.matching(isFifteenth).matching(NSPredicate(format: "label != %@", currentLabel)).firstMatch
         // 月を切り替えた直後は、日を押しても選ばれないことがあるので、選ばれなければ 3 回まで押す
         for _ in 0..<3 {
             guard day.waitToAppear(timeout: 5) else { return false }

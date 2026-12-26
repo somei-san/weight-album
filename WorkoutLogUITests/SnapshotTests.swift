@@ -26,13 +26,13 @@ class SnapshotTests: XCTestCase {
 
     /// 空のデータベースと空の設定で、撮る条件をそろえて起動する。arguments は、設定の値を起動引数で渡すときに使う。
     /// exercises の種目は、起動したときから入れておく
-    private func launch(_ arguments: [String] = [], exercises: [(name: String, part: String)] = []) {
+    private func launch(_ arguments: [String] = [], exercises: [(name: String, part: String)] = [], isEnglish: Bool = false) {
         app.launchArguments = arguments + XCUIApplication.exerciseArguments(exercises) + [
             "-uiTesting",
             // 日付のシートのカレンダーは本当の今日に印を付けるので、テストを回す月と重ならない月の日にする
             "-uiTestingNow", "2026-01-15T01:00:00Z",
-            "-AppleLanguages", "(ja)",
-            "-AppleLocale", "ja_JP",
+            "-AppleLanguages", isEnglish ? "(en)" : "(ja)",
+            "-AppleLocale", isEnglish ? "en_US" : "ja_JP",
             "-uiTestingDark", Self.isDark ? "YES" : "NO",
         ] + (Self.isLargeText ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"] : [])
         // 手元と CI でタイムゾーンが違っても、同じ日付と時刻を出す
@@ -380,6 +380,58 @@ class SnapshotTests: XCTestCase {
         button("設定").tap()
         guard app.buttons["閉じる"].waitToAppear(timeout: 5) else { return XCTFail("設定のシートが出ない") }
         snapshot("3-settings")
+    }
+
+    /// 英語の画面を、1 回の起動で続けて撮る。英語は日本語より長いので、はみ出しや省略が無いことを確かめる。
+    /// 画面を順に進めるので、途中で XCTFail で返るか throw すると、後の画面は撮らない
+    func testEnglish() throws {
+        launch(exercises: [("Bench Press", "chest"), ("Bulgarian Split Squat", "leg"), ("Pull-Up", "back")], isEnglish: true)
+        XCTAssertTrue(app.card("Bench Press").waitToAppear(timeout: 5))
+        app.buttons["Add Exercise"].tap()
+        XCTAssertTrue(app.buttons["Add"].waitToAppear(timeout: 5))
+        snapshotEnglish("1-exercise-form")
+        button("Cancel").tap()
+        guard app.buttons["Add"].waitToDisappear(timeout: 5) else { return XCTFail("種目を足す画面が閉じない") }
+
+        app.card("Bench Press").tap()
+        app.buttons["New Session"].tap()
+        XCTAssertTrue(app.buttons["Add Set"].waitToAppear(timeout: 5))
+        try app.addSet(weight: "102.5", reps: "10")
+        app.buttons["Repeat Last Set"].tap()
+        XCTAssertTrue(app.textFields.matching(identifier: "重さと回数").element(boundBy: 3).waitToAppear(timeout: 5))
+        snapshotEnglish("2-record")
+
+        back()
+        guard app.buttons["New Session"].waitForExistence(timeout: 5) else { return XCTFail("種目の履歴に戻らない") }
+        snapshotEnglish("3-history")
+
+        button("Analyze This Exercise").tap()
+        XCTAssertTrue(app.staticTexts["Recent Sessions"].waitToAppear(timeout: 5))
+        snapshotEnglish("4-analysis")
+
+        back()
+        guard app.buttons["New Session"].waitForExistence(timeout: 5) else { return XCTFail("種目の履歴に戻らない") }
+        back()
+        guard app.buttons["Sort"].waitToAppear(timeout: 5) else { return XCTFail("ホームに戻らない") }
+        snapshotEnglish("5-home")
+
+        button("Settings").tap()
+        guard app.buttons["Close"].waitToAppear(timeout: 5) else { return XCTFail("設定のシートが出ない") }
+        snapshotEnglish("6-settings")
+        for _ in 0..<4 { app.swipeUp() }
+        snapshotEnglish("7-settings-bottom")
+
+        button("Import Data (CSV)").tap()
+        XCTAssertTrue(app.navigationBars["Import CSV"].waitToAppear(timeout: 5))
+        snapshotEnglish("8-csv-import")
+    }
+
+    /// 英語の画面を撮り、訳し忘れた日本語が残っていないことも確かめる
+    private func snapshotEnglish(_ name: String, testName: String = "testEnglish()", line: UInt = #line) {
+        let japanese = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label MATCHES %@", "(?s).*[ぁ-んァ-ヶ一-龠].*"))
+        XCTAssertEqual(japanese.allElementsBoundByIndex.map(\.label), [], "英語の画面に日本語が出ている: \(name)", line: line)
+        snapshot(name, testName: testName, line: line)
     }
 
     /// ホームの並べ替えのメニュー・種目の長押しのメニュー・種目の削除の画面を、1 回の起動で続けて撮る。

@@ -58,24 +58,51 @@ enum Format {
         return groups.map { "\(weight($0.weight))kg×\($0.reps)" + ($0.count > 1 ? "×\($0.count)" : "") }.joined(separator: " / ")
     }
 
-    static func date(_ date: Date, timeZone: TimeZone, weekday: Bool = false, time: Bool = false) -> String {
+    /// 日本語では「2026/12/09(水) 18:30」、英語では「Wed, Dec 9, 2026 at 6:30 PM」のように、端末の地域の形で出す
+    static func date(_ date: Date, timeZone: TimeZone, weekday: Bool = false, time: Bool = false,
+                     language: AppLanguage = .current, locale: Locale? = nil) -> String {
+        string(date, timeZone: timeZone, language: language, locale: locale,
+               japanese: "yyyy/MM/dd" + (weekday ? "(EEE)" : "") + (time ? " HH:mm" : ""),
+               english: "yMMMd" + (weekday ? "EEE" : "") + (time ? "jmm" : ""))
+    }
+
+    /// 言語や地域によらず「2026/12/09 18:30」の形。CSV と AI に渡す文章に使う
+    static func numericDateTime(_ date: Date, timeZone: TimeZone) -> String {
+        Self.date(date, timeZone: timeZone, time: true, language: .japanese)
+    }
+
+    /// ホームのカードに添える月と日。日本語では「12/09」
+    static func monthDay(_ day: LocalDay, language: AppLanguage = .current, locale: Locale? = nil) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let date = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day))!
+        return string(date, timeZone: .gmt, language: language, locale: locale, japanese: "MM/dd", english: "Md")
+    }
+
+    /// 日本語では決まった形で、英語では template の項目を locale の地域の並びで出す
+    private static func string(_ date: Date, timeZone: TimeZone, language: AppLanguage, locale: Locale?,
+                               japanese format: String, english template: String) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ja_JP")
+        // 端末の暦が和暦や仏暦でも、西暦で出す
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = locale ?? language.locale
         formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy/MM/dd" + (weekday ? "(EEE)" : "") + (time ? " HH:mm" : "")
+        switch language {
+        case .japanese: formatter.dateFormat = format
+        case .english: formatter.setLocalizedDateFormatFromTemplate(template)
+        }
         return formatter.string(from: date)
     }
 
     /// 一覧で目に入りやすい短い日付。今年なら年を省いて「12/9(水)」、今年でなければ「2025/12/20(土)」（#144）。
-    /// 今年かどうかは、記録した場所のタイムゾーンで比べる
-    static func shortDate(_ date: Date, timeZone: TimeZone, now: Date, time: Bool = false) -> String {
+    /// 今年かどうかは、記録した場所のタイムゾーンで比べる。英語では「Wed, 12/9」のように、端末の地域の形で出す
+    static func shortDate(_ date: Date, timeZone: TimeZone, now: Date, time: Bool = false,
+                          language: AppLanguage = .current, locale: Locale? = nil) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let isThisYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ja_JP")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = (isThisYear ? "" : "yyyy/") + "M/d(EEE)" + (time ? " HH:mm" : "")
-        return formatter.string(from: date)
+        return string(date, timeZone: timeZone, language: language, locale: locale,
+                      japanese: (isThisYear ? "" : "yyyy/") + "M/d(EEE)" + (time ? " HH:mm" : ""),
+                      english: (isThisYear ? "" : "y") + "MdEEE" + (time ? "jmm" : ""))
     }
 }

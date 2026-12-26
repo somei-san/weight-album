@@ -10,6 +10,11 @@ struct ExerciseDeleteView: View {
     @State private var recordCount: Int?
     @State private var confirmation = ""
 
+    /// 英語では「Delete」。キーボードによって先頭が大文字にも小文字にもなるので、区別しない
+    private var isConfirmed: Bool {
+        confirmation.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(String(localized: "削除")) == .orderedSame
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -40,7 +45,7 @@ struct ExerciseDeleteView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.red)
-                    .disabled(confirmation != "削除")
+                    .disabled(!isConfirmed)
                 }
                 .padding()
             }
@@ -65,11 +70,11 @@ struct ExerciseDeleteView: View {
     private var warning: String {
         switch recordCount {
         case 0:
-            "この種目にはまだ記録がありません。\n削除した種目は元に戻せません。"
+            String(localized: "この種目にはまだ記録がありません。\n削除した種目は元に戻せません。")
         case let count?:
-            "この種目の記録 \(count) 回分と、そのメモがすべて消えます。\n消した記録は元に戻せません。"
+            String(localized: "この種目の記録 \(count) 回分と、そのメモがすべて消えます。\n消した記録は元に戻せません。")
         case nil:
-            "この種目の記録と、そのメモがすべて消えます。\n消した記録は元に戻せません。"
+            String(localized: "この種目の記録と、そのメモがすべて消えます。\n消した記録は元に戻せません。")
         }
     }
 

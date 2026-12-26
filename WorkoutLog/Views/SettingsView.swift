@@ -27,7 +27,7 @@ struct SettingsSheet: View {
             VStack(spacing: 0) {
                 if exercise != nil {
                     SegmentedChoice(title: "設定の範囲", selection: $tab.animation(Motion.animation(reduceMotion: reduceMotion)),
-                                    options: [(.exercise, "この種目"), (.app, "アプリ全体")])
+                                    options: [(.exercise, String(localized: "この種目")), (.app, String(localized: "アプリ全体"))])
                     .padding(.horizontal)
                     .padding(.vertical, 8)
                 }

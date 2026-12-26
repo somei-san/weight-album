@@ -134,7 +134,7 @@ struct RecordView: View {
     private var list: some View {
         List {
             Section {
-                Text("前回  " + model.previousText)
+                Text("前回  \(model.previousText)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .themedListRow()
@@ -238,7 +238,7 @@ struct RecordView: View {
                     case .weight:
                         copyAboveButton(rowAbove?.weightValue.map(Format.weight), unit: "kg", action: copyWeightAbove)
                     case .reps:
-                        copyAboveButton(rowAbove?.repsValue.map(String.init), unit: "回", action: copyRepsAbove)
+                        copyAboveButton(rowAbove?.repsValue.map(String.init), unit: String(localized: "回"), action: copyRepsAbove)
                     case .intensity:
                         EmptyView()
                     }
@@ -492,7 +492,7 @@ struct RecordView: View {
                         model.removeDisallowed(row.id, \.reps, filter: NumberInput.reps)
                         typeFixedDigits(.reps(row.id), \.reps, old: NumberInput.reps(old), new: NumberInput.reps(new))
                     }
-                unit("回")
+                unit(String(localized: "回"))
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
@@ -583,7 +583,7 @@ struct RecordView: View {
                 .font(.title2)
                 .monospacedDigit()
                 .frame(minWidth: repsWidth, alignment: .trailing)
-            unit("回")
+            unit(String(localized: "回"))
         }
     }
 
@@ -959,7 +959,7 @@ private struct DateTimeSheet: View {
                 Spacer()
             }
             .padding()
-            .environment(\.locale, Locale(identifier: "ja_JP"))
+            .environment(\.locale, AppLanguage.current.locale)
             .environment(\.timeZone, timeZone)
             .toolbar {
                 ThemedToolbarItems(placement: .cancellationAction) {

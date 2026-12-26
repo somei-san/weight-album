@@ -29,11 +29,11 @@ struct AnalysisView: View {
 
         var label: String {
             switch self {
-            case .month1: "1 か月"
-            case .month3: "3 か月"
-            case .month6: "6 か月"
-            case .year1: "1 年"
-            case .all: "全期間"
+            case .month1: String(localized: "1 か月")
+            case .month3: String(localized: "3 か月")
+            case .month6: String(localized: "6 か月")
+            case .year1: String(localized: "1 年")
+            case .all: String(localized: "全期間")
             }
         }
     }
@@ -43,9 +43,9 @@ struct AnalysisView: View {
 
         var label: String {
             switch self {
-            case .raw: "記録ごと"
-            case .movingAverage: "移動平均"
-            case .trend: "代表線"
+            case .raw: String(localized: "記録ごと")
+            case .movingAverage: String(localized: "移動平均")
+            case .trend: String(localized: "代表線")
             }
         }
     }

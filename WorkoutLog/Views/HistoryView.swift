@@ -27,7 +27,7 @@ struct HistoryView: View {
 
     private var deleteTitle: String {
         guard let record = deleting?.record else { return "" }
-        return Format.date(record.performedAt, timeZone: record.timeZone, weekday: true) + " の記録を削除"
+        return String(localized: "\(Format.date(record.performedAt, timeZone: record.timeZone, weekday: true)) の記録を削除")
     }
 
     private func delete(_ record: WorkoutRecord) {
@@ -52,7 +52,7 @@ struct HistoryView: View {
                             .tint(.red)
                     }
                     .contextMenu {
-                        Section(Format.date(summary.record.performedAt, timeZone: summary.record.timeZone, weekday: true) + " の記録") {
+                        Section("\(Format.date(summary.record.performedAt, timeZone: summary.record.timeZone, weekday: true)) の記録") {
                             Button("削除", systemImage: "trash", role: .destructive) { deleting = summary }
                         }
                     }
@@ -92,7 +92,9 @@ struct HistoryView: View {
         .confirmationDialog(deleteTitle, isPresented: isConfirmingDelete, titleVisibility: .visible, presenting: deleting) { summary in
             Button("記録を削除", role: .destructive) { delete(summary.record) }
         } message: { summary in
-            Text("セット \(summary.sets.count) 個" + (summary.record.memo.isEmpty ? "" : "とメモ") + "が消えます。元に戻せません。")
+            Text(summary.record.memo.isEmpty
+                ? "セット \(summary.sets.count) 個が消えます。元に戻せません。"
+                : "セット \(summary.sets.count) 個とメモが消えます。元に戻せません。")
         }
         .task {
             let exerciseId = exerciseId

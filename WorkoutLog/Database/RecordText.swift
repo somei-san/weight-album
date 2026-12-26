@@ -25,24 +25,24 @@ enum RecordText {
             .sorted { ($0.1[0].performedAt, $0.1[0].id!) > ($1.1[0].performedAt, $1.1[0].id!) }
 
         let count = ordered.reduce(0) { $0 + $1.1.count }
-        let scope = exerciseId == nil ? "全種目" : exercises.first?.name ?? ""
+        let scope = exerciseId == nil ? String(localized: "全種目") : exercises.first?.name ?? ""
         var lines = [
-            "筋トレの記録（\(scope)・全部・\(count)回分）",
-            exerciseId == nil ? "種目ごとに新しい順。" : "新しい順。",
-            "セットは「番号. 重さ(kg) × 回数」。RPE・RIR は入れたときだけ。",
+            String(localized: "筋トレの記録（\(scope)・全部・\(count)回分）"),
+            exerciseId == nil ? String(localized: "種目ごとに新しい順。") : String(localized: "新しい順。"),
+            String(localized: "セットは「番号. 重さ(kg) × 回数」。RPE・RIR は入れたときだけ。"),
         ]
         for (exercise, records) in ordered {
             lines.append("")
-            lines.append("■ \(exercise.name)（\(exercise.part.label)）")
+            lines.append(String(localized: "■ \(exercise.name)（\(exercise.part.label)）"))
             for record in records {
-                lines.append(Format.date(record.performedAt, timeZone: record.timeZone, time: true))
+                lines.append(Format.numericDateTime(record.performedAt, timeZone: record.timeZone))
                 for (i, set) in (setsByRecord[record.id!] ?? []).enumerated() {
                     lines.append("  " + setLine(i + 1, set))
                 }
                 let memo = record.memo.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !memo.isEmpty {
                     // 複数行のメモは、2 行目からも字下げして、どの記録のメモか分かるようにする
-                    lines.append("  メモ: " + memo.components(separatedBy: .newlines).joined(separator: "\n    "))
+                    lines.append("  " + String(localized: "メモ: ") + memo.components(separatedBy: .newlines).joined(separator: "\n    "))
                 }
             }
         }
@@ -84,7 +84,7 @@ struct RecordShare: Sendable {
         let exercise = exerciseName.map { name in
             "-" + name.map { $0 == "/" || $0 == ":" ? "-" : String($0) }.joined()
         } ?? ""
-        return "筋トレの記録" + exercise + "-" + CSVFile.fileDay(now: now, timeZone: timeZone)
+        return String(localized: "筋トレの記録") + exercise + "-" + CSVFile.fileDay(now: now, timeZone: timeZone)
     }
 
     /// 文章を書いたテキストファイルを作り、その URL を返す

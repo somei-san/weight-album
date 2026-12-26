@@ -10,8 +10,8 @@ final class RecordTests: XCTestCase {
     }
 
     /// 種目を入れて起動し、新しい記録を開いて、重さと回数を入れた 1 セットを作る
-    private func recordOneSet(languageIsEnglish: Bool = false) throws {
-        app.launchEmpty(languageIsEnglish: languageIsEnglish, exercises: [("懸垂", "back")])
+    private func recordOneSet() throws {
+        app.launchEmpty(exercises: [("懸垂", "back")])
         app.card("懸垂").tap()
         app.buttons["新しい記録"].tap()
         XCTAssertTrue(app.buttons["セットを追加"].waitToAppear(timeout: 5))
@@ -75,7 +75,7 @@ final class RecordTests: XCTestCase {
     }
 
     func test前日以前の記録は閲覧モードで開き_編集と完了で切り替わる() throws {
-        try recordOneSet(languageIsEnglish: true)
+        try recordOneSet()
         let dateButton = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "▾")).firstMatch
         dateButton.tap()
         // 前の月の 15 日は、テストをいつ実行しても前日以前になる

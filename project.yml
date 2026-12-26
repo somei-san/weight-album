@@ -3,6 +3,8 @@
 name: WorkoutLog
 options:
   bundleIdPrefix: io.github.somei-san
+  # 画面の文字は日本語で書き、英語は WorkoutLog/Localizable.xcstrings に持つ
+  developmentLanguage: ja
   deploymentTarget:
     iOS: "18.0"
 packages:
@@ -24,6 +26,8 @@ targets:
     info:
       path: WorkoutLog/Info.plist
       properties:
+        # 端末の言語が日本語でも英語でもないときは、英語で出す
+        CFBundleDevelopmentRegion: en
         # ファイルアプリ・Dropbox・メールなどの CSV を「このアプリで開く」で受け取る（#138）。
         # CSV をいつも開くアプリにはならないよう、順位は Alternate にする
         CFBundleDocumentTypes:
@@ -51,6 +55,10 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
     scheme:
+      # 単体テストの文言は日本語で確かめるので、シミュレーターの言語によらず日本語で回す。
+      # UI テストは、アプリを起動する引数で言語を渡す
+      language: ja
+      region: JP
       testTargets:
         - WorkoutLogTests
         - WorkoutLogUITests

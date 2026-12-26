@@ -45,7 +45,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # 外観に合わせて変えるアイコン（Appearance.appIconName）
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconWhiteAlbum
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconGentlyWeeps AppIconWhiteAlbum"
         INFOPLIST_KEY_CFBundleDisplayName: WeightAlbum
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         MARKETING_VERSION: "0.1.0"

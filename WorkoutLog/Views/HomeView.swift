@@ -48,49 +48,18 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(spacing: 0) {
-                    VStack {
-                        if showsSearch && !cards.isEmpty {
-                            searchField
-                        }
-                        let found = cards.filter(matchesQuery)
-                        let visible = rule.sorted(found.filter { !$0.exercise.isHidden }, today: today)
-                        switch mode {
-                        case .all:
-                            grid(visible)
-                        case .part:
-                            let groups = Dictionary(grouping: visible, by: \.exercise.part)
-                            let parts = PartOrder.decode(partOrder).filter { groups[$0] != nil }
-                            ForEach(parts.indices, id: \.self) { i in
-                                partSection(parts[i], groups[parts[i]]!, index: i, parts: parts, groups: groups)
-                            }
-                        }
-                        if found.isEmpty && !cards.isEmpty {
-                            Text("見つかりません")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 24)
-                        }
-                        let hidden = rule.sorted(found.filter(\.exercise.isHidden), today: today)
-                        if !hidden.isEmpty {
-                            DisclosureGroup("非表示の種目(\(hidden.count))", isExpanded: $showsHidden) {
-                                grid(hidden)
-                            }
-                            .font(.footnote)
-                            .padding(.horizontal)
-                            .padding(.vertical, 12)
-                        }
-                    }
-                    // 見方や並べ方を変えたら、いきなり並べ直さずに、同じカードを新しい位置へすべらせる（切り替えの Binding で動かす）。
-                    // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
-                    .id(reduceMotion ? "\(mode)-\(rule)" : "cards")
-                    // 種目が少なければ画面の下端に、多ければ一覧の終わりに置き、カードと重ねない
-                    if theme.isCustom {
+                // 飾りの無い外観では、位置の丸めが変わらないよう、一覧を VStack で包まない
+                if theme.isCustom {
+                    VStack(spacing: 0) {
+                        list
+                        // 種目が少なければ画面の下端に、多ければ一覧の終わりに置き、カードと重ねない
                         Spacer(minLength: 24)
                         BottomDecoration()
                     }
+                    .frame(minHeight: viewportHeight)
+                } else {
+                    list
                 }
-                .frame(minHeight: theme.isCustom ? viewportHeight : nil)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             .background(theme.background)
@@ -208,6 +177,45 @@ struct HomeView: View {
                 print("ホームの種目を読めない: \(error)")
             }
         }
+    }
+
+    /// 検索欄と種目のカード
+    private var list: some View {
+        VStack {
+            if showsSearch && !cards.isEmpty {
+                searchField
+            }
+            let found = cards.filter(matchesQuery)
+            let visible = rule.sorted(found.filter { !$0.exercise.isHidden }, today: today)
+            switch mode {
+            case .all:
+                grid(visible)
+            case .part:
+                let groups = Dictionary(grouping: visible, by: \.exercise.part)
+                let parts = PartOrder.decode(partOrder).filter { groups[$0] != nil }
+                ForEach(parts.indices, id: \.self) { i in
+                    partSection(parts[i], groups[parts[i]]!, index: i, parts: parts, groups: groups)
+                }
+            }
+            if found.isEmpty && !cards.isEmpty {
+                Text("見つかりません")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 24)
+            }
+            let hidden = rule.sorted(found.filter(\.exercise.isHidden), today: today)
+            if !hidden.isEmpty {
+                DisclosureGroup("非表示の種目(\(hidden.count))", isExpanded: $showsHidden) {
+                    grid(hidden)
+                }
+                .font(.footnote)
+                .padding(.horizontal)
+                .padding(.vertical, 12)
+            }
+        }
+        // 見方や並べ方を変えたら、いきなり並べ直さずに、同じカードを新しい位置へすべらせる（切り替えの Binding で動かす）。
+        // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
+        .id(reduceMotion ? "\(mode)-\(rule)" : "cards")
     }
 
     /// 一覧の上の検索欄。地は薄い灰色にして、カードと同じくらい控えめにする

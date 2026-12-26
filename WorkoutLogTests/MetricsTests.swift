@@ -101,6 +101,10 @@ struct MetricsTests {
         #expect(HistoryColumn.toggled([.volume], .volume, isOn: false) == nil)
     }
 
+    @Test func 種目の履歴の見出しは_重さの項目にだけ単位を付ける() {
+        #expect(HistoryColumn.allCases.map(\.heading) == ["ボリューム(kg)", "推定 1RM(kg)", "最大重量(kg)", "トップセット(kg)", "セット数"])
+    }
+
     @Test func 種目の履歴の各項目の値() {
         let s = summary([(100, 5), (100, 8), (90, 10)])
         #expect(HistoryColumn.volume.value(s) == "2200")

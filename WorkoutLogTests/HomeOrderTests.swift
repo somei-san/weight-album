@@ -4,6 +4,11 @@ import Testing
 @testable import WorkoutLog
 
 struct HomeOrderTests {
+    @Test(arguments: [(nil, 0), (0, 0), (2, 0), (3, 1), (6, 1), (7, 2), (13, 2), (14, 3), (29, 3), (30, 5), (400, 5)])
+    func 日があくほどカードの氷の粒が増える(days: Int?, count: Int) {
+        #expect(CardCrystals.count(elapsedDays: days) == count)
+    }
+
     let database: AppDatabase
     /// 東京の 2026-10-17
     let today: LocalDay

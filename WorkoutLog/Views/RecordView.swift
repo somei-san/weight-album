@@ -170,7 +170,7 @@ struct RecordView: View {
             }
         }
         .listStyle(.plain)
-        .themedList(showsJacketMarks: true)
+        .themedList(showsDecoration: true)
         // 境目の行は、ふつうの行の最小の高さ（44pt）より低くする
         .environment(\.defaultMinListRowHeight, 0)
         // 境目は、いちばん下のセットが変わったときと、次の行に打ち始めたときに動く。
@@ -696,10 +696,17 @@ struct RecordView: View {
     /// セットの番号。数えやすいよう本文と同じ大きさにし、重さ × 回数より前に出ないよう細く薄くする
     private func setNumber(_ number: Int) -> some View {
         Text("\(number)")
-            .font(.body.weight(.light))
+            .font(theme.hasCrystals ? .footnote : .body.weight(.light))
             .monospacedDigit()
             .foregroundStyle(.tertiary)
-            .frame(width: setNumberWidth, alignment: .leading)
+            .frame(width: setNumberWidth, alignment: theme.hasCrystals ? .center : .leading)
+            .background {
+                if theme.hasCrystals {
+                    CrystalHexagon()
+                        .stroke(theme.cardBorder ?? theme.line, lineWidth: 1)
+                        .frame(width: setNumberWidth, height: setNumberWidth * 1.12)
+                }
+            }
     }
 
     private func unit(_ text: String) -> some View {

@@ -284,7 +284,8 @@ class SnapshotTests: XCTestCase {
     /// 種目の履歴・記録の日付のシート・分析の画面・種目の履歴から開いた設定を、1 回の起動で続けて撮る。
     /// 画面を順に進めるので、途中で XCTFail で返るか throw すると、後の画面は撮らない
     func testHistoryAndAnalysis() throws {
-        launch(exercises: [("ベンチプレス", "chest")])
+        // 履歴の表示項目は、重さの項目と「セット数」を混ぜる。見出しの単位が重さの項目にだけ付くことを撮るため
+        launch(["-history.columns", "volume,topSet,setCount"], exercises: [("ベンチプレス", "chest")])
         app.card("ベンチプレス").tap()
         XCTAssertTrue(app.buttons["新しい記録"].waitToAppear(timeout: 5))
         snapshot("1-history-empty")
@@ -304,8 +305,8 @@ class SnapshotTests: XCTestCase {
         try app.addSet(weight: "102.5", reps: "5")
         try app.addSet(weight: "102.5", reps: "5")
         back()
-        // ボリューム / 推定 1RM / 最大重量。ボリュームは整数で出す
-        XCTAssertTrue(app.staticTexts["1025 / 115.3 / 102.5"].waitToAppear(timeout: 5), "履歴のボリュームが整数で出ていない")
+        // ボリューム / トップセット / セット数。ボリュームは整数で出す
+        XCTAssertTrue(app.staticTexts["1025 / 102.5×5 / 2"].waitToAppear(timeout: 5), "履歴のボリュームが整数で出ていない")
         snapshot("3-history")
 
         button("この種目の分析").tap()

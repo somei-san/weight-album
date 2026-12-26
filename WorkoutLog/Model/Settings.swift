@@ -148,6 +148,14 @@ enum HistoryColumn: String, CaseIterable, Sendable {
         }
     }
 
+    /// 一覧の見出しに出す名前。単位は、見出しの最後にまとめず、重さの項目ごとに付ける。まとめると、最後の「セット数」の単位に見えるため
+    var heading: String {
+        switch self {
+        case .volume, .estimated1RM, .maxWeight, .topSet: label + "(kg)"
+        case .setCount: label
+        }
+    }
+
     static let defaults: Set<HistoryColumn> = [.volume, .estimated1RM, .maxWeight]
     static let initialRaw = encode(defaults)
 

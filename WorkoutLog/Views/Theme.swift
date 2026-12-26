@@ -19,10 +19,13 @@ struct Theme: Equatable, Sendable {
     var line = Color(.separator)
     /// 部位の色。nil なら部位ごとの色
     var part: Color?
-    /// 設定などの欄の地
+    /// 設定などの画面の地と、欄の地。nil なら OS の色のまま
+    var formBackground: Color?
     var formRow: Color?
     /// レコードのジャケットのように、ツールバーのボタンを四角い枠にし、欄の角を立て、下の余白に型押しの名前と通し番号を置くか
     var isJacket = false
+    /// 画面の下のすみと、日があいた種目のカードに、線だけの小さな氷の粒を散らすか
+    var hasCrystals = false
 
     struct Ink: Equatable, Sendable {
         var primary: Color
@@ -42,13 +45,34 @@ struct Theme: Equatable, Sendable {
         ink: Ink(primary: Color(hex: 0x1B1B1A), secondary: Color(hex: 0x6B6B67), tertiary: Color(hex: 0x73736E)),
         line: Color(hex: 0xE0E0DA),
         part: Color(hex: 0x6B6B67),
+        formBackground: Color(hex: 0xFBFBF9),
         formRow: .white,
         isJacket: true
     )
 
+    /// 白い画面に、薄い線の氷の粒が散る外観。明るい画面だけで使う。
+    /// ホワイトアルバムと見分けがつくよう、部位の色と、OS の丸いボタンと角丸はそのまま使う
+    static let gentlyWeeps = Theme(
+        background: .white,
+        card: .white,
+        cardBorder: Color(hex: 0xE3E8EB),
+        accent: Color(hex: 0x47768F),
+        ink: Ink(primary: Color(hex: 0x1F272B), secondary: Color(hex: 0x66727A), tertiary: Color(hex: 0x6E7A81)),
+        line: Color(hex: 0xE8ECEE),
+        // 欄の白い地が見えるよう、画面の地をわずかに暗くする
+        formBackground: Color(hex: 0xF6F8F9),
+        formRow: .white,
+        hasCrystals: true
+    )
+
+    /// OS の色ではなく、自分の色を使う外観か
+    var isCustom: Bool { ink != nil }
+    /// 押せるものに付ける色。nil なら、アクセントの色のまま
+    var tint: Color? { isCustom ? accent : nil }
+
     /// 一覧の行の地と区切り線。standard では OS に任せるので nil
-    var listRow: Color? { isJacket ? background : nil }
-    var listLine: Color? { isJacket ? line : nil }
+    var listRow: Color? { isCustom ? background : nil }
+    var listLine: Color? { isCustom ? line : nil }
 
     func color(_ part: Part) -> Color { self.part ?? part.color }
 }
@@ -57,6 +81,7 @@ extension Appearance {
     var theme: Theme {
         switch self {
         case .system, .light, .dark: .standard
+        case .gentlyWeeps: .gentlyWeeps
         case .whiteAlbum: .whiteAlbum
         }
     }
@@ -103,21 +128,21 @@ private struct CardBackground: ViewModifier {
 }
 
 private struct ThemedList: ViewModifier {
-    let showsJacketMarks: Bool
+    let showsDecoration: Bool
     @Environment(\.theme) private var theme
 
     func body(content: Content) -> some View {
         content
-            .scrollContentBackground(theme.isJacket ? .hidden : .automatic)
+            .scrollContentBackground(theme.isCustom ? .hidden : .automatic)
             .background {
-                if theme.isJacket {
+                if theme.isCustom {
                     theme.background.ignoresSafeArea()
-                    if showsJacketMarks {
-                        // キーボードが出ても、型押しは紙の上の同じ位置に置いたままにする
-                        JacketMarks(stampBottom: 72)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                            .ignoresSafeArea(.keyboard)
-                    }
+                }
+                if showsDecoration {
+                    // キーボードが出ても、飾りは画面の下端の同じ位置に置いたままにする
+                    BottomDecoration(stampBottom: 72, crystals: CornerCrystals.record)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .ignoresSafeArea(.keyboard)
                 }
             }
     }
@@ -133,7 +158,11 @@ private struct ThemedForm: ViewModifier {
                 .listStyle(.grouped)
                 .scrollContentBackground(.hidden)
                 .contentMargins(.horizontal, 16, for: .scrollContent)
-                .background(theme.background)
+                .background(theme.formBackground)
+        } else if let background = theme.formBackground {
+            content
+                .scrollContentBackground(.hidden)
+                .background(background)
         } else {
             content
         }
@@ -170,7 +199,7 @@ extension View {
     func cardBackground(radius: CGFloat) -> some View { modifier(CardBackground(radius: radius)) }
 
     /// 記録や履歴の一覧の地
-    func themedList(showsJacketMarks: Bool = false) -> some View { modifier(ThemedList(showsJacketMarks: showsJacketMarks)) }
+    func themedList(showsDecoration: Bool = false) -> some View { modifier(ThemedList(showsDecoration: showsDecoration)) }
 
     /// 記録や履歴の一覧の行の地と区切り線と文字
     func themedListRow() -> some View { modifier(ListRow()) }
@@ -180,6 +209,21 @@ extension View {
 
     /// 設定などの Form の行の地と区切り線
     func themedFormRow() -> some View { modifier(FormRow()) }
+}
+
+/// 画面の下の余白に置く、外観ごとの飾り。飾りの無い外観では何も出さない
+struct BottomDecoration: View {
+    var stampBottom: CGFloat = 116
+    var crystals = CornerCrystals.home
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if theme.isJacket {
+            JacketMarks(stampBottom: stampBottom)
+        } else if theme.hasCrystals {
+            CornerCrystals(crystals: crystals)
+        }
+    }
 }
 
 // MARK: - ジャケットの部品

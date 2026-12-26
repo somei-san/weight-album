@@ -38,7 +38,7 @@ struct HomeView: View {
     @State private var importing: ImportingFile?
     @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
     @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
-    /// 一覧の見えている高さ。ジャケットの外観で、型押しと通し番号を下端に置くのに使う
+    /// 一覧の見えている高さ。外観の飾りを下端に置くのに使う
     @State private var viewportHeight: CGFloat = 0
     /// 検索欄に打った文字。空ならすべての種目を出す
     @State private var query = ""
@@ -85,12 +85,12 @@ struct HomeView: View {
                     // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
                     .id(reduceMotion ? "\(mode)-\(rule)" : "cards")
                     // 種目が少なければ画面の下端に、多ければ一覧の終わりに置き、カードと重ねない
-                    if theme.isJacket {
+                    if theme.isCustom {
                         Spacer(minLength: 24)
-                        JacketMarks()
+                        BottomDecoration()
                     }
                 }
-                .frame(minHeight: theme.isJacket ? viewportHeight : nil)
+                .frame(minHeight: theme.isCustom ? viewportHeight : nil)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             .background(theme.background)
@@ -431,6 +431,8 @@ private struct ExerciseCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .frame(minHeight: 112, maxHeight: .infinity)
+        // 右上に経過日数、下に名前が来るので、その間に置く
+        .background(alignment: .topTrailing) { crystals.padding(.top, 32) }
         .cardBackground(radius: 16)
         .contentShape(.rect)
     }
@@ -457,6 +459,8 @@ private struct ExerciseCardView: View {
         .padding(size == .medium ? 10 : 5)
         // グリッドは行の高さを一番高いカードに合わせるだけなので、背景を行の高さまで伸ばす
         .frame(minHeight: size == .medium ? 68 : 40, maxHeight: .infinity)
+        // 極小は名前だけで幅が埋まるので出さない
+        .background(alignment: .bottomTrailing) { if size == .medium { crystals } }
         .cardBackground(radius: size == .medium ? 8 : 6)
         .contentShape(.rect)
     }
@@ -479,8 +483,16 @@ private struct ExerciseCardView: View {
         }
         .padding(8)
         .frame(minHeight: 58, maxHeight: .infinity)
+        .background(alignment: .bottomTrailing) { crystals }
         .cardBackground(radius: 6)
         .contentShape(.rect)
+    }
+
+    /// 日があいた種目に増える氷の粒。文字の下に敷く
+    @ViewBuilder private var crystals: some View {
+        if theme.hasCrystals {
+            CardCrystals(elapsedDays: card.elapsedDays(today: today))
+        }
     }
 
     /// リストの 1 行。上から目で追いやすいよう、名前は 1 行で全部出し、経過日数は右に薄く出す

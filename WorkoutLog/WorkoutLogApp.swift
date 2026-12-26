@@ -36,7 +36,7 @@ private struct AppearanceModifier: ViewModifier {
         content
             .environment(\.theme, appearance.theme)
             // nil なら、アクセントの色のまま
-            .tint(appearance.theme.isJacket ? appearance.theme.accent : nil)
+            .tint(appearance.theme.tint)
             // preferredColorScheme は、nil に戻しても前の外観のまま残るので、ウィンドウの外観を直接変える
             .onChange(of: style, initial: true) { _, style in
                 for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
@@ -65,11 +65,11 @@ private struct AppearanceModifier: ViewModifier {
         // UI テストは、起動引数「-uiTestingDark YES」でダーク、無ければライトの外観にする。
         // シミュレーターの外観の設定は、変えてもアプリに届かないことがあるため。
         // ライトも決めておくのは、撮る画面を外観の初期値に左右させないため
-        if appearance == .whiteAlbum { return .light }
+        if appearance.theme.isCustom { return .light }
         if Self.isUITesting { return Self.isUITestingDark ? .dark : .light }
         switch appearance {
         case .system: return .unspecified
-        case .light, .whiteAlbum: return .light
+        case .light, .gentlyWeeps, .whiteAlbum: return .light
         case .dark: return .dark
         }
     }

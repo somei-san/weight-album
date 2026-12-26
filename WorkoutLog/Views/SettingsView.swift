@@ -43,7 +43,7 @@ struct SettingsSheet: View {
                         .transition(.opacity)
                 }
             }
-            .background(theme.isJacket ? theme.background : Color(.systemGroupedBackground))
+            .background(theme.formBackground ?? Color(.systemGroupedBackground))
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -183,6 +183,8 @@ struct AppSettingsForm: View {
                 Circle().fill(fill)
                 if appearance == .system {
                     LowerRightHalf().fill(Color.black)
+                } else if appearance == .gentlyWeeps {
+                    LowerRightHalf().fill(Color(red: 0.84, green: 0.894, blue: 0.922))
                 }
             }
             .clipShape(Circle())
@@ -195,7 +197,7 @@ struct AppSettingsForm: View {
 
         private var fill: Color {
             switch appearance {
-            case .system, .light: .white
+            case .system, .light, .gentlyWeeps: .white
             case .dark: .black
             case .whiteAlbum: Appearance.whiteAlbum.theme.background
             }

@@ -349,6 +349,38 @@ class SnapshotTests: XCTestCase {
         snapshot("4-settings")
     }
 
+    /// 外観「ジェントリー・ウィープス」（#175）の記録・ホーム・設定を、1 回の起動で続けて撮る。
+    /// 端末がダークでも明るい画面のままなので、ライト・標準でだけ撮る
+    func testGentlyWeeps() throws {
+        if Self.isDark || Self.isLargeText { throw XCTSkip("ライト・標準でだけ撮る") }
+        launch(["-appearance", "gentlyWeeps"],
+               exercises: [("ベンチプレス", "chest"), ("スクワット", "leg"), ("デッドリフト", "back"), ("アームカール", "arm")])
+        app.card("ベンチプレス").tap()
+        app.buttons["新しい記録"].tap()
+        XCTAssertTrue(app.buttons["セットを追加"].waitToAppear(timeout: 5))
+        try app.addSet(weight: "100", reps: "5")
+        try app.addSet(weight: "102.5", reps: "5")
+        try app.closeKeyboard()
+        snapshot("1-record")
+
+        // 前の月の 15 日にして 31 日あけ、カードに粒を出す
+        app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "▾")).firstMatch.tap()
+        let picker = app.datePickers.firstMatch
+        guard picker.waitToAppear(timeout: 5) else { return XCTFail("日付のシートが出ない") }
+        guard app.selectFifteenthOfPreviousMonth(in: picker) else { return XCTFail("前の月の 15 日を選べない") }
+        button("完了").tap()
+        guard picker.waitToDisappear(timeout: 5) else { return XCTFail("完了で日付のシートが閉じない") }
+        back()
+        guard app.buttons["新しい記録"].waitForExistence(timeout: 5) else { return XCTFail("種目の履歴に戻らない") }
+        back()
+        guard app.buttons["部位"].waitToAppear(timeout: 5) else { return XCTFail("ホームに戻らない") }
+        snapshot("2-home")
+
+        button("設定").tap()
+        guard app.buttons["閉じる"].waitToAppear(timeout: 5) else { return XCTFail("設定のシートが出ない") }
+        snapshot("3-settings")
+    }
+
     /// ホームの並べ替えのメニュー・種目の長押しのメニュー・種目の削除の画面を、1 回の起動で続けて撮る。
     /// 画面を順に進めるので、途中で XCTFail で返ると、後の画面は撮らない
     func testHomeMenusAndExerciseDelete() {

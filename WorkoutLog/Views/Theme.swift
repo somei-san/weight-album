@@ -413,6 +413,8 @@ struct SegmentedChoice<Value: Hashable>: View {
             }
             .foregroundStyle(theme.accent)
             .padding(4)
+            // 縮められると、ツールバーが文字の幅を空けず、隣のボタンが重なる
+            .fixedSize(horizontal: !fillsWidth, vertical: !fillsWidth)
             .modifier(JacketPlate())
             .accessibilityElement(children: .contain)
             .accessibilityLabel(title)

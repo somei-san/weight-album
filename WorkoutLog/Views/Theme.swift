@@ -153,9 +153,8 @@ private struct ThemedForm: ViewModifier {
 
     func body(content: Content) -> some View {
         if theme.isJacket {
-            // 欄の角を立てるため、角の丸い insetGrouped ではなく、四角い grouped を画面の端から離して置く
             content
-                .listStyle(.grouped)
+                .formStyle(JacketFormStyle())
                 .scrollContentBackground(.hidden)
                 .contentMargins(.horizontal, 16, for: .scrollContent)
                 .background(theme.formBackground)
@@ -166,6 +165,15 @@ private struct ThemedForm: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// 欄の角を立てるため、角の丸い insetGrouped ではなく、四角い grouped で並べる。
+/// Form に付けた listStyle は効かないので、List に置き換える
+private struct JacketFormStyle: FormStyle {
+    func makeBody(configuration: FormStyleConfiguration) -> some View {
+        List { configuration.content }
+            .listStyle(.grouped)
     }
 }
 
@@ -326,7 +334,9 @@ struct ThemedToolbarItems<Content: View>: ToolbarContent {
     private var plate: some View {
         HStack(spacing: 0) { content }
             .labelStyle(JacketLabelStyle())
+            .menuStyle(.button)
             .buttonStyle(.plain)
+            .fixedSize()
             .foregroundStyle(theme.accent)
             .modifier(JacketPlate())
     }

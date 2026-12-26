@@ -79,7 +79,8 @@ enum Appearance: String, CaseIterable, Sendable {
     /// この外観のときの、ホーム画面のアイコンの名前。nil なら標準のアイコン
     var appIconName: String? {
         switch self {
-        case .system, .light, .dark, .gentlyWeeps: nil
+        case .system, .light, .dark: nil
+        case .gentlyWeeps: "AppIconGentlyWeeps"
         case .whiteAlbum: "AppIconWhiteAlbum"
         }
     }

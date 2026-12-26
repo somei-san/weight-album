@@ -240,59 +240,112 @@ func bitmap(width: Int, height: Int, opaque: Bool) -> CGContext {
               bitmapInfo: (opaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast).rawValue)!
 }
 
-/// App アイコンのダンベル(100×100、中心 (50, 50) を通る横向き)。
-/// ベタっと見えないよう、内と外の 2 枚の重りを少し離して並べ、角は厚みの 30% だけ丸める
-let appIconDumbbell: [CGPath] = {
-    let bar: CGFloat = 10, gap: CGFloat = 2.5, inner: CGFloat = 20
-    let plates: [(width: CGFloat, height: CGFloat)] = [(17, 57), (14, 37)]
-    // 持ち手の端の丸みが重りとの境目で欠けて見えないよう、持ち手は重りの中まで少し伸ばす
-    var paths = [roundRect(50 - inner - 2, 50 - bar / 2, (inner + 2) * 2, bar, 3)]
-    var x = inner
-    for plate in plates {
-        let r = plate.width * 0.3
-        paths.append(roundRect(50 + x, 50 - plate.height / 2, plate.width, plate.height, r))
-        paths.append(roundRect(50 - x - plate.width, 50 - plate.height / 2, plate.width, plate.height, r))
-        x += plate.width + gap
-    }
-    return paths
+/// 中心を原点とし、x は右、y は下を向く座標の多角形
+func polygon(_ points: [(CGFloat, CGFloat)]) -> CGPath {
+    let path = CGMutablePath()
+    path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+    path.closeSubpath()
+    return path
+}
+
+/// App アイコンの六角ダンベル(中心が原点の横向き。重りの外の端が 51)。持ち手と、角を落とした左右の重り
+let appIconDumbbell: CGPath = {
+    let near: CGFloat = 20, far: CGFloat = 51, half: CGFloat = 25, cut: CGFloat = 9
+    let head: [(CGFloat, CGFloat)] = [
+        (near, -half + cut), (near + cut * 0.7, -half), (far - cut * 0.7, -half), (far, -half + cut),
+        (far, half - cut), (far - cut * 0.7, half), (near + cut * 0.7, half), (near, half - cut),
+    ]
+    return roundRect(-22, -5, 44, 10, 2).union(polygon(head)).union(polygon(head.map { (-$0.0, $0.1) }))
 }()
 
-/// App アイコン。黒の斜めのグラデーションに、斜めに置いたライムのダンベルと、その下の柔らかい影
+/// ダンベルの面 1 つの色。左の端から右の端へ変える
+struct Face {
+    let left: Int
+    let right: Int
+    init(_ left: Int, _ right: Int? = nil) {
+        self.left = left
+        self.right = right ?? left
+    }
+}
+
+/// App アイコンの中央に、左下から右上へ 45° に傾けたダンベルを描く。
+/// 六角の重りが立体に見えるよう、faces の上・中・下の 3 つの色で面を塗り分ける。shadows は、輪郭に付ける影
+func drawDumbbell(in ctx: CGContext, size: CGFloat, faces: [Face], shadows: [(x: CGFloat, y: CGFloat, blur: CGFloat, color: CGColor)]) {
+    func place() {
+        ctx.translateBy(x: size / 2, y: size / 2)
+        // CoreGraphics は y が上向きなので、正の向きが左回り
+        ctx.rotate(by: .pi / 4)
+        ctx.scaleBy(x: size * 0.00742, y: -size * 0.00742)
+    }
+    for shadow in shadows {
+        ctx.saveGState()
+        // 影のずれは、傾けても画面の右下や左上のまま変わらない。下は負の向き
+        ctx.setShadow(offset: CGSize(width: size * shadow.x, height: size * shadow.y), blur: size * shadow.blur, color: shadow.color)
+        place()
+        ctx.setFillColor(rgb(faces[1].left))
+        ctx.addPath(appIconDumbbell)
+        ctx.fillPath()
+        ctx.restoreGState()
+    }
+    ctx.saveGState()
+    place()
+    ctx.addPath(appIconDumbbell)
+    ctx.clip()
+    for (face, (top, bottom)) in zip(faces, [(-60, -9), (-9, 9), (9, 60)] as [(CGFloat, CGFloat)]) {
+        ctx.saveGState()
+        ctx.clip(to: CGRect(x: -60, y: top, width: 120, height: bottom - top))
+        let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                                  colors: [rgb(face.left), rgb(face.right)] as CFArray, locations: [0, 1])!
+        ctx.drawLinearGradient(gradient, start: CGPoint(x: -53, y: 0), end: CGPoint(x: 53, y: 0),
+                               options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        ctx.restoreGState()
+    }
+    ctx.restoreGState()
+}
+
+/// App アイコン。黒の斜めのグラデーションに、ライムのダンベルと、その下の柔らかい影
 func drawAppIcon(in ctx: CGContext, size: CGFloat) {
     let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
                               colors: [rgb(0x2a2d33), rgb(0x0e0f12)] as CFArray, locations: [0, 1])!
     ctx.drawLinearGradient(gradient, start: CGPoint(x: 0, y: size), end: CGPoint(x: size, y: 0), options: [])
-    ctx.saveGState()
-    // 影は下へ少しずらす。CoreGraphics は y が上向きなので、下は負の向き
-    ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.035), blur: size * 0.06, color: rgb(0x000000, alpha: 0.55))
-    drawDumbbell(in: ctx, size: size, color: rgb(0xc8f23c))
-    ctx.restoreGState()
+    drawDumbbell(in: ctx, size: size, faces: [Face(0xddfa7a), Face(0xc8f23c), Face(0xa5ce1e)],
+                 shadows: [(0, -0.035, 0.06, rgb(0x000000, alpha: 0.55))])
 }
 
 /// 外観「ホワイトアルバム」の App アイコン。白い紙に、ダンベルを型押ししたように浮かせる
 func drawWhiteAlbumIcon(in ctx: CGContext, size: CGFloat) {
     ctx.setFillColor(rgb(0xefefeb))
     ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
-    // 右下の影と左上の光。CoreGraphics は y が上向きなので、下は負の向き
-    for (x, y, blur, color) in [(0.0137, -0.0176, 0.0254, rgb(0x4d4d48, alpha: 0.6)), (-0.0098, 0.0117, 0.0117, rgb(0xffffff))] {
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: size * x, height: size * y), blur: size * blur, color: color)
-        drawDumbbell(in: ctx, size: size, color: rgb(0xfafaf7))
-        ctx.restoreGState()
-    }
+    // 右下の影と左上の光
+    drawDumbbell(in: ctx, size: size, faces: [Face(0xffffff), Face(0xfafaf7), Face(0xedede8)],
+                 shadows: [(0.0137, -0.0176, 0.0254, rgb(0x4d4d48, alpha: 0.6)), (-0.0098, 0.0117, 0.0117, rgb(0xffffff))])
 }
 
-/// App アイコンの中央に、左下から右上へ 45° に傾けたダンベルを描く
-func drawDumbbell(in ctx: CGContext, size: CGFloat, color: CGColor) {
-    ctx.saveGState()
-    ctx.translateBy(x: size / 2, y: size / 2)
-    // CoreGraphics は y が上向きなので、正の向きが左回り
-    ctx.rotate(by: .pi / 4)
-    ctx.translateBy(x: -size / 2, y: -size / 2)
-    // 重りの外の端が中心から 53.5 なので、それが 39.7%(中心から角までの余白を残す長さ)に収まるよう縮める
-    let side = size * 0.397 / 0.535
-    fill(appIconDumbbell, in: ctx, rect: CGRect(x: (size - side) / 2, y: (size - side) / 2, width: side, height: side), color: color)
-    ctx.restoreGState()
+/// 外観「ジェントリー・ウィープス」の App アイコン。白い地に氷のダンベルと、右下に線だけの小さな結晶
+func drawGentlyWeepsIcon(in ctx: CGContext, size: CGFloat) {
+    ctx.setFillColor(rgb(0xffffff))
+    ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+    drawDumbbell(in: ctx, size: size, faces: [Face(0xd3e4ec, 0xeaf2f6), Face(0xc4d9e3), Face(0xa3c1cf, 0xc2d8e1)], shadows: [])
+    // 結晶の中心・高さ・傾きは、左上を原点とする 1024×1024 の座標で持つ
+    for (x, y, height, degrees) in [(810, 716, 176, 4), (686, 826, 118, -6), (866, 872, 80, -4)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+        ctx.saveGState()
+        ctx.translateBy(x: 0, y: size)
+        ctx.scaleBy(x: size / 1024, y: -size / 1024)
+        ctx.translateBy(x: x, y: y)
+        ctx.rotate(by: degrees * .pi / 180)
+        ctx.setStrokeColor(rgb(0xb3cbd6))
+        ctx.setLineJoin(.round)
+        ctx.setLineCap(.round)
+        let h = height / 2, w = height * 0.18
+        ctx.setLineWidth(10)
+        ctx.addPath(polygon([(0, -h), (w, -h * 0.55), (w, h * 0.55), (0, h), (-w, h * 0.55), (-w, -h * 0.55)]))
+        ctx.strokePath()
+        ctx.setLineWidth(7)
+        ctx.move(to: CGPoint(x: -w * 0.25, y: -h * 0.45))
+        ctx.addLine(to: CGPoint(x: -w * 0.25, y: h * 0.45))
+        ctx.strokePath()
+        ctx.restoreGState()
+    }
 }
 
 func writeAppIcon(_ name: String, draw: (CGContext, CGFloat) -> Void) throws {
@@ -340,6 +393,7 @@ func writePreview(to url: URL) throws {
 try writeJSON(["info": ["author": "xcode", "version": 1]], to: assets.appendingPathComponent("Contents.json"))
 try writeAppIcon("AppIcon", draw: drawAppIcon)
 try writeAppIcon("AppIconWhiteAlbum", draw: drawWhiteAlbumIcon)
+try writeAppIcon("AppIconGentlyWeeps", draw: drawGentlyWeepsIcon)
 // App アイコンのライムに揃える。ライトでは白の背景で文字が読めるよう(コントラスト比 4.5 以上)、暗くする
 try writeColor(0x5a7d00, dark: 0x9acd14, name: "AccentColor")
 // 形を消したり名前を変えたりしたときに古い画像が残らないよう、部位の画像と色はフォルダーごと書き直す

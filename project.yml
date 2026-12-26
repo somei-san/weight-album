@@ -26,8 +26,6 @@ targets:
     info:
       path: WorkoutLog/Info.plist
       properties:
-        # 端末の言語が日本語でも英語でもないときは、英語で出す
-        CFBundleDevelopmentRegion: en
         # ファイルアプリ・Dropbox・メールなどの CSV を「このアプリで開く」で受け取る（#138）。
         # CSV をいつも開くアプリにはならないよう、順位は Alternate にする
         CFBundleDocumentTypes:
@@ -46,6 +44,9 @@ targets:
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
+        # 端末の言語が日本語でも英語でもないときは、英語で出す。Info.plist の CFBundleDevelopmentRegion は、
+        # info の properties に書いてもこの値で上書きされるので、ここで渡す
+        DEVELOPMENT_LANGUAGE: en
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # 外観に合わせて変えるアイコン（Appearance.appIconName）

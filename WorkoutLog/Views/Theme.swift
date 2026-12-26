@@ -245,8 +245,11 @@ private struct JacketPlate: ViewModifier {
 }
 
 private struct JacketLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.icon
+    // Configuration と書くと、GRDB の同じ名前の型と取り違えられる
+    func makeBody(configuration: LabelStyleConfiguration) -> some View {
+        // configuration.icon だけを出すと、ボタンの名前が読み上げから消える
+        Label(configuration)
+            .labelStyle(.iconOnly)
             .font(.system(size: 17, weight: .medium))
             .frame(width: 42, height: 38)
             .contentShape(.rect)

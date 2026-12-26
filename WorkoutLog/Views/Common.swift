@@ -15,17 +15,19 @@ struct PartIcon: View {
     let part: Part
     var size: CGFloat = 22
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.theme) private var theme
 
     var body: some View {
         // ダークでは背景が暗く、薄い色が沈むので、丸と体を濃くする。
         // scripts/make-icons.swift の見本も同じ値で描いている
         let dark = colorScheme == .dark
+        let color = theme.color(part)
         // テンプレート画像 1 枚には 1 色しか付けられないので、体の残りと鍛える部位を別の画像にして重ねる
         ZStack {
-            Circle().fill(part.color.opacity(dark ? 0.28 : 0.14))
+            Circle().fill(color.opacity(dark ? 0.28 : 0.14))
             // 体の残りを薄くし、鍛える部位との差を付ける。差が小さいと、22pt のアイコンでは鍛える部位が埋もれる
-            layer("base").foregroundStyle(part.color.opacity(dark ? 0.35 : 0.20))
-            layer("target").foregroundStyle(part.color)
+            layer("base").foregroundStyle(color.opacity(dark ? 0.35 : 0.20))
+            layer("target").foregroundStyle(color)
         }
         .frame(width: size, height: size)
         .accessibilityElement()

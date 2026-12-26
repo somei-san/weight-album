@@ -11,6 +11,7 @@ struct SettingsSheet: View {
 
     @Environment(\.appDatabase) private var database
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 変えている種目。ホームの歯車から開いたときは nil で、切り替えを出さずにアプリ全体だけを出す
     @State private var exercise: Exercise?
@@ -25,11 +26,8 @@ struct SettingsSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if exercise != nil {
-                    Picker("設定の範囲", selection: $tab.animation(Motion.animation(reduceMotion: reduceMotion))) {
-                        Text("この種目").tag(Tab.exercise)
-                        Text("アプリ全体").tag(Tab.app)
-                    }
-                    .pickerStyle(.segmented)
+                    SegmentedChoice(title: "設定の範囲", selection: $tab.animation(Motion.animation(reduceMotion: reduceMotion)),
+                                    options: [(.exercise, "この種目"), (.app, "アプリ全体")])
                     .padding(.horizontal)
                     .padding(.vertical, 8)
                 }
@@ -38,13 +36,14 @@ struct SettingsSheet: View {
                     Form {
                         ExerciseFields(exercise: binding)
                     }
+                    .themedForm()
                     .transition(.opacity)
                 } else {
                     AppSettingsForm()
                         .transition(.opacity)
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(theme.isJacket ? theme.background : Color(.systemGroupedBackground))
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -87,79 +86,83 @@ struct AppSettingsForm: View {
 
     var body: some View {
         Form {
-            // アプリの全体に効くので、記録の入力欄や種目の履歴の表示項目より先に置く
-            Section("外観") {
-                ForEach(Appearance.allCases, id: \.self) { item in
-                    Button {
-                        appearance = item
-                    } label: {
-                        HStack(spacing: 12) {
-                            AppearanceDot(appearance: item)
-                            Text(item.label)
-                                .foregroundStyle(Color.primary)
-                            Spacer(minLength: 0)
-                            if appearance == item {
-                                Image(systemName: "checkmark")
-                                    .fontWeight(.semibold)
-                                    .accessibilityHidden(true)
+            Group {
+                // アプリの全体に効くので、記録の入力欄や種目の履歴の表示項目より先に置く
+                Section("外観") {
+                    ForEach(Appearance.allCases, id: \.self) { item in
+                        Button {
+                            appearance = item
+                        } label: {
+                            HStack(spacing: 12) {
+                                AppearanceDot(appearance: item)
+                                Text(item.label)
+                                    .foregroundStyle(Color.primary)
+                                Spacer(minLength: 0)
+                                if appearance == item {
+                                    Image(systemName: "checkmark")
+                                        .fontWeight(.semibold)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                        }
+                        .accessibilityAddTraits(appearance == item ? .isSelected : [])
+                    }
+                }
+                Section("種目一覧") {
+                    Picker("表示", selection: $cardSize) {
+                        ForEach(CardSize.cards, id: \.self) { size in
+                            Text(size.label).tag(size)
+                        }
+                        // カードとは並べ方が違うので、区切って下に置く
+                        Divider()
+                        Text(CardSize.list.label).tag(CardSize.list)
+                    }
+                    Toggle("検索欄", isOn: $showsSearch)
+                }
+                Section("記録の入力欄") {
+                    Picker("強度", selection: $intensity) {
+                        ForEach(IntensityKind.allCases, id: \.self) { kind in
+                            Text(kind.label).tag(kind)
+                        }
+                    }
+                    Picker("セットの右", selection: $setTrailing) {
+                        ForEach(SetTrailing.allCases, id: \.self) { item in
+                            Text(item.label).tag(item)
+                        }
+                    }
+                    Toggle("最後のセットからの経過時間", isOn: $showsElapsed)
+                }
+                Section {
+                    ForEach(HistoryColumn.allCases, id: \.self) { column in
+                        Toggle(column.label, isOn: binding(column))
+                            // 最後の 1 つは非表示にできない
+                            .disabled(columns == [column])
+                    }
+                } header: {
+                    Text("種目の履歴の表示項目")
+                }
+                Section("データ") {
+                    // AI のアプリに渡す文章。CSV の書き出しとは別に置く（#131）
+                    Button("記録を共有") {
+                        let share = RecordShare.all(database)
+                        Task {
+                            do {
+                                FileShare.present(try await share.makeFile())
+                            } catch {
+                                print("記録を共有できない: \(error)")
                             }
                         }
                     }
-                    .accessibilityAddTraits(appearance == item ? .isSelected : [])
-                }
-            }
-            Section("種目一覧") {
-                Picker("表示", selection: $cardSize) {
-                    ForEach(CardSize.cards, id: \.self) { size in
-                        Text(size.label).tag(size)
+                    let csv = CSVFile.records(database)
+                    ShareLink(item: csv, preview: SharePreview("\(csv.name).csv")) {
+                        Text("データを書き出す (CSV)")
                     }
-                    // カードとは並べ方が違うので、区切って下に置く
-                    Divider()
-                    Text(CardSize.list.label).tag(CardSize.list)
+                    NavigationLink("データを読み込む (CSV)") { CSVImportView() }
                 }
-                Toggle("検索欄", isOn: $showsSearch)
             }
-            Section("記録の入力欄") {
-                Picker("強度", selection: $intensity) {
-                    ForEach(IntensityKind.allCases, id: \.self) { kind in
-                        Text(kind.label).tag(kind)
-                    }
-                }
-                Picker("セットの右", selection: $setTrailing) {
-                    ForEach(SetTrailing.allCases, id: \.self) { item in
-                        Text(item.label).tag(item)
-                    }
-                }
-                Toggle("最後のセットからの経過時間", isOn: $showsElapsed)
-            }
-            Section {
-                ForEach(HistoryColumn.allCases, id: \.self) { column in
-                    Toggle(column.label, isOn: binding(column))
-                        // 最後の 1 つは非表示にできない
-                        .disabled(columns == [column])
-                }
-            } header: {
-                Text("種目の履歴の表示項目")
-            }
-            Section("データ") {
-                // AI のアプリに渡す文章。CSV の書き出しとは別に置く（#131）
-                Button("記録を共有") {
-                    let share = RecordShare.all(database)
-                    Task {
-                        do {
-                            FileShare.present(try await share.makeFile())
-                        } catch {
-                            print("記録を共有できない: \(error)")
-                        }
-                    }
-                }
-                let csv = CSVFile.records(database)
-                ShareLink(item: csv, preview: SharePreview("\(csv.name).csv")) {
-                    Text("データを書き出す (CSV)")
-                }
-                NavigationLink("データを読み込む (CSV)") { CSVImportView() }
-            }
+            .themedFormRow()
         }
+        .themedForm()
     }
 
     private func binding(_ column: HistoryColumn) -> Binding<Bool> {
@@ -177,15 +180,25 @@ struct AppSettingsForm: View {
 
         var body: some View {
             ZStack {
-                Circle().fill(appearance == .dark ? Color.black : Color.white)
+                Circle().fill(fill)
                 if appearance == .system {
                     LowerRightHalf().fill(Color.black)
                 }
             }
             .clipShape(Circle())
-            .overlay { Circle().stroke(Color(.systemGray3), lineWidth: 1) }
+            .overlay { Circle().stroke(appearance == .whiteAlbum ? Color(white: 0.83) : Color(.systemGray3), lineWidth: 1) }
+            // 白い紙が少し浮いて見えるようにして、「ライト」の白い丸と見分ける
+            .shadow(color: .black.opacity(appearance == .whiteAlbum ? 0.25 : 0), radius: 1, x: 0.5, y: 1)
             .frame(width: 22, height: 22)
             .accessibilityHidden(true)
+        }
+
+        private var fill: Color {
+            switch appearance {
+            case .system, .light: .white
+            case .dark: .black
+            case .whiteAlbum: Appearance.whiteAlbum.theme.background
+            }
         }
     }
 

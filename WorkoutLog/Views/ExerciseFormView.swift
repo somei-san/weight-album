@@ -13,10 +13,11 @@ struct ExerciseFormView: View {
             Form {
                 ExerciseFields(exercise: $exercise)
             }
+            .themedForm()
             .navigationTitle("種目を追加")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ThemedToolbarItems(placement: .cancellationAction) {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
                 ConfirmToolbarItem("追加", isDisabled: trimmedName.isEmpty, action: save)
@@ -40,12 +41,17 @@ struct ExerciseFormView: View {
 struct ExerciseFields: View {
     @Binding var exercise: Exercise
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
     @AppStorage(SettingsKey.partOrder) private var partOrder = ""
 
     var body: some View {
+        Group { sections }.themedFormRow()
+    }
+
+    @ViewBuilder private var sections: some View {
         Section("名前") {
             TextField("例: ベンチプレス", text: $exercise.name)
                 .cursorHiddenInUITests()
@@ -68,19 +74,22 @@ struct ExerciseFields: View {
                                 // 選んでいることは、ボタンに付けた選択中の状態（accessibilityAddTraits）で読み上げる
                                 Image(systemName: "checkmark")
                                     .fontWeight(.bold)
-                                    .foregroundStyle(part.color)
+                                    .foregroundStyle(theme.color(part))
                                     .accessibilityHidden(true)
                             }
                         }
                         .padding(.horizontal, 12)
                         .frame(minHeight: 52)
                         // ダークでは背景が暗く、薄い色が沈むので、部位のアイコンの丸と同じく地を濃くする
-                        .background(isSelected ? AnyShapeStyle(part.color.opacity(colorScheme == .dark ? 0.28 : 0.16))
-                                               : AnyShapeStyle(Color(.secondarySystemBackground)),
-                                    in: .rect(cornerRadius: 10))
+                        .background(isSelected ? AnyShapeStyle(theme.color(part).opacity(colorScheme == .dark ? 0.28 : 0.16))
+                                               : AnyShapeStyle(theme.card),
+                                    in: .rect(cornerRadius: theme.cardRadius ?? 10))
                         .overlay {
+                            let shape = RoundedRectangle(cornerRadius: theme.cardRadius ?? 10)
                             if isSelected {
-                                RoundedRectangle(cornerRadius: 10).stroke(part.color, lineWidth: 2)
+                                shape.stroke(theme.color(part), lineWidth: 2)
+                            } else if let border = theme.cardBorder {
+                                shape.strokeBorder(border, lineWidth: 1)
                             }
                         }
                     }

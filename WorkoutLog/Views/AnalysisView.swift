@@ -64,6 +64,7 @@ struct AnalysisView: View {
     let exerciseId: Int64
 
     @Environment(\.appDatabase) private var database
+    @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var exercise: Exercise?
     /// 古い順
@@ -79,20 +80,14 @@ struct AnalysisView: View {
             Section {
                 // 切り替えたら、グラフの線をいきなり描き直さずに、今の形から新しい形へ動かす
                 VStack(spacing: 8) {
-                    Picker("指標", selection: $metric.animation(motion)) {
-                        ForEach(Metric.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
-                    Picker("期間", selection: $range.animation(motion)) {
-                        ForEach(Range.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
-                    Picker("表示", selection: $display.animation(motion)) {
-                        ForEach(Display.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
+                    SegmentedChoice(title: "指標", selection: $metric.animation(motion), options: Metric.allCases.map { ($0, $0.label) })
+                    SegmentedChoice(title: "期間", selection: $range.animation(motion), options: Range.allCases.map { ($0, $0.label) })
+                    SegmentedChoice(title: "表示", selection: $display.animation(motion), options: Display.allCases.map { ($0, $0.label) })
                 }
-                .pickerStyle(.segmented)
                 chart
                     .frame(height: 220)
             }
+            .themedListRow()
             Section("直近の記録") {
                 ForEach(summaries.suffix(5).reversed()) { summary in
                     HStack {
@@ -105,8 +100,11 @@ struct AnalysisView: View {
                     .monospacedDigit()
                 }
             }
+            .themedListRow()
         }
         .listStyle(.plain)
+        .themedList()
+        .themedBackButton()
         .navigationTitle(exercise?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -137,7 +135,7 @@ struct AnalysisView: View {
                 ForEach(points) { point in
                     PointMark(x: .value("日付", point.date), y: .value(metric.label, display == .trend ? point.recorded : point.value))
                         .symbolSize(Self.symbolSize(count: points.count))
-                        .foregroundStyle(display == .trend ? Color.gray.opacity(0.55) : Color.accentColor)
+                        .foregroundStyle(display == .trend ? Color.gray.opacity(0.55) : theme.accent)
                 }
                 ForEach(points) { point in
                     LineMark(x: .value("日付", point.date), y: .value(metric.label, point.value))

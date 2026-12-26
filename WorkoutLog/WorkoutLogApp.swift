@@ -34,6 +34,9 @@ private struct AppearanceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .environment(\.theme, appearance.theme)
+            // nil なら、アクセントの色のまま
+            .tint(appearance.theme.isJacket ? appearance.theme.accent : nil)
             // preferredColorScheme は、nil に戻しても前の外観のまま残るので、ウィンドウの外観を直接変える
             .onChange(of: style, initial: true) { _, style in
                 for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
@@ -42,16 +45,31 @@ private struct AppearanceModifier: ViewModifier {
                     }
                 }
             }
+            .onChange(of: appearance, initial: true) { _, appearance in changeAppIcon(to: appearance.appIconName) }
+    }
+
+    /// ホーム画面のアイコンを、外観に合わせて変える。変えるたびに OS が知らせを出すので、今と同じなら何もしない
+    private func changeAppIcon(to name: String?) {
+        let app = UIApplication.shared
+        guard !Self.isUITesting, app.supportsAlternateIcons, app.alternateIconName != name else { return }
+        Task {
+            do {
+                try await app.setAlternateIconName(name)
+            } catch {
+                print("アプリのアイコンを変えられない: \(error)")
+            }
+        }
     }
 
     private var style: UIUserInterfaceStyle {
         // UI テストは、起動引数「-uiTestingDark YES」でダーク、無ければライトの外観にする。
         // シミュレーターの外観の設定は、変えてもアプリに届かないことがあるため。
         // ライトも決めておくのは、撮る画面を外観の初期値に左右させないため
+        if appearance == .whiteAlbum { return .light }
         if Self.isUITesting { return Self.isUITestingDark ? .dark : .light }
         switch appearance {
         case .system: return .unspecified
-        case .light: return .light
+        case .light, .whiteAlbum: return .light
         case .dark: return .dark
         }
     }

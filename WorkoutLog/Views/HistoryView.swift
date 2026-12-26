@@ -45,6 +45,7 @@ struct HistoryView: View {
                     NavigationLink(value: Route.record(recordId: summary.record.id!)) {
                         HistoryRow(summary: summary, columns: columns, showsTime: summary.record.sharesDay(with: summaries.map(\.record)))
                     }
+                    .themedListRow()
                     .swipeActions {
                         // destructive にすると、確認の前に行を消すアニメーションが走る
                         Button("削除") { deleting = summary }
@@ -61,6 +62,8 @@ struct HistoryView: View {
             }
         }
         .listStyle(.plain)
+        .themedList()
+        .themedBackButton()
         .overlay {
             if summaries.isEmpty {
                 ContentUnavailableView("記録がありません", systemImage: "list.bullet", description: Text("右上の「＋」で記録を始めます"))
@@ -69,7 +72,7 @@ struct HistoryView: View {
         .navigationTitle(exercise?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ThemedToolbarItems(placement: .topBarTrailing) {
                 NavigationLink(value: Route.analysis(exerciseId: exerciseId)) {
                     Label("この種目の分析", systemImage: "chart.xyaxis.line")
                 }

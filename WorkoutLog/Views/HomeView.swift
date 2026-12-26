@@ -8,6 +8,7 @@ struct HomeView: View {
     }
 
     @Environment(\.appDatabase) private var database
+    @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 見方や並べ方を変えたときに、同じ種目のカードを新しい位置へすべらせるための名前の範囲
@@ -37,6 +38,8 @@ struct HomeView: View {
     @State private var importing: ImportingFile?
     @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
     @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
+    /// 一覧の見えている高さ。ジャケットの外観で、型押しと通し番号を下端に置くのに使う
+    @State private var viewportHeight: CGFloat = 0
     /// 検索欄に打った文字。空ならすべての種目を出す
     @State private var query = ""
     /// 種目ごとの、検索で比べる先（名前と読み）。打つたびに読みを作り直さないよう、種目を読んだときに作る
@@ -45,42 +48,52 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack {
-                    if showsSearch && !cards.isEmpty {
-                        searchField
-                    }
-                    let found = cards.filter(matchesQuery)
-                    let visible = rule.sorted(found.filter { !$0.exercise.isHidden }, today: today)
-                    switch mode {
-                    case .all:
-                        grid(visible)
-                    case .part:
-                        let groups = Dictionary(grouping: visible, by: \.exercise.part)
-                        let parts = PartOrder.decode(partOrder).filter { groups[$0] != nil }
-                        ForEach(parts.indices, id: \.self) { i in
-                            partSection(parts[i], groups[parts[i]]!, index: i, parts: parts, groups: groups)
+                VStack(spacing: 0) {
+                    VStack {
+                        if showsSearch && !cards.isEmpty {
+                            searchField
                         }
-                    }
-                    if found.isEmpty && !cards.isEmpty {
-                        Text("見つかりません")
+                        let found = cards.filter(matchesQuery)
+                        let visible = rule.sorted(found.filter { !$0.exercise.isHidden }, today: today)
+                        switch mode {
+                        case .all:
+                            grid(visible)
+                        case .part:
+                            let groups = Dictionary(grouping: visible, by: \.exercise.part)
+                            let parts = PartOrder.decode(partOrder).filter { groups[$0] != nil }
+                            ForEach(parts.indices, id: \.self) { i in
+                                partSection(parts[i], groups[parts[i]]!, index: i, parts: parts, groups: groups)
+                            }
+                        }
+                        if found.isEmpty && !cards.isEmpty {
+                            Text("見つかりません")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 24)
+                        }
+                        let hidden = rule.sorted(found.filter(\.exercise.isHidden), today: today)
+                        if !hidden.isEmpty {
+                            DisclosureGroup("非表示の種目(\(hidden.count))", isExpanded: $showsHidden) {
+                                grid(hidden)
+                            }
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 24)
-                    }
-                    let hidden = rule.sorted(found.filter(\.exercise.isHidden), today: today)
-                    if !hidden.isEmpty {
-                        DisclosureGroup("非表示の種目(\(hidden.count))", isExpanded: $showsHidden) {
-                            grid(hidden)
+                            .padding(.horizontal)
+                            .padding(.vertical, 12)
                         }
-                        .font(.footnote)
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
+                    }
+                    // 見方や並べ方を変えたら、いきなり並べ直さずに、同じカードを新しい位置へすべらせる（切り替えの Binding で動かす）。
+                    // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
+                    .id(reduceMotion ? "\(mode)-\(rule)" : "cards")
+                    // 種目が少なければ画面の下端に、多ければ一覧の終わりに置き、カードと重ねない
+                    if theme.isJacket {
+                        Spacer(minLength: 24)
+                        JacketMarks()
                     }
                 }
-                // 見方や並べ方を変えたら、いきなり並べ直さずに、同じカードを新しい位置へすべらせる（切り替えの Binding で動かす）。
-                // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
-                .id(reduceMotion ? "\(mode)-\(rule)" : "cards")
+                .frame(minHeight: theme.isJacket ? viewportHeight : nil)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
+            .background(theme.background)
             // 一覧を動かしたら、検索のキーボードを閉じて一覧を広く見せる
             .scrollDismissesKeyboard(.immediately)
             // 並べ替えの間は、種目のグリッドを隠し、部位の帯だけを上に並べる。
@@ -112,7 +125,7 @@ struct HomeView: View {
                 } else {
                     ToolbarItem(placement: .topBarLeading) { modePicker }
                 }
-                ToolbarItem(placement: .topBarLeading) {
+                ThemedToolbarItems(placement: .topBarLeading) {
                     Menu {
                         Picker("並べ替え [\(mode == .all ? "すべて" : "部位")]", selection: (mode == .all ? $sortAll : $sortPart).animation(motion)) {
                             ForEach(SortRule.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -122,7 +135,7 @@ struct HomeView: View {
                         Label("並べ替え", systemImage: "arrow.up.arrow.down")
                     }
                 }
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ThemedToolbarItems(placement: .topBarTrailing) {
                     Button("設定", systemImage: "gearshape") { isShowingSettings = true }
                     Button("種目を追加", systemImage: "plus") { isAdding = true }
                 }
@@ -217,7 +230,8 @@ struct HomeView: View {
         .font(.subheadline)
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 10))
+        .inked()
+        .cardBackground(radius: 10)
         .padding(.horizontal, 8)
         .padding(.bottom, 2)
     }
@@ -231,12 +245,8 @@ struct HomeView: View {
     }
 
     private var modePicker: some View {
-        Picker("見方", selection: $mode.animation(motion)) {
-            Text("すべて").tag(Mode.all)
-            Text("部位").tag(Mode.part)
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
+        SegmentedChoice(title: "見方", selection: $mode.animation(motion),
+                        options: [(.all, "すべて"), (.part, "部位")], fillsWidth: false)
     }
 
     /// 部位の名前と種目のグリッドをまとめた区切り。名前を長押しすると並べ替えを始める。
@@ -386,7 +396,13 @@ private struct ExerciseCardView: View {
     /// 一覧の最後の種目か。リストでは、最後の行の下には区切りの線を引かない
     var isLast = false
 
+    @Environment(\.theme) private var theme
+
     var body: some View {
+        content.inked()
+    }
+
+    @ViewBuilder private var content: some View {
         switch size {
         case .large: large
         case .medium, .extraSmall: wide
@@ -415,7 +431,7 @@ private struct ExerciseCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .frame(minHeight: 112, maxHeight: .infinity)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16))
+        .cardBackground(radius: 16)
         .contentShape(.rect)
     }
 
@@ -441,7 +457,7 @@ private struct ExerciseCardView: View {
         .padding(size == .medium ? 10 : 5)
         // グリッドは行の高さを一番高いカードに合わせるだけなので、背景を行の高さまで伸ばす
         .frame(minHeight: size == .medium ? 68 : 40, maxHeight: .infinity)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: size == .medium ? 8 : 6))
+        .cardBackground(radius: size == .medium ? 8 : 6)
         .contentShape(.rect)
     }
 
@@ -463,7 +479,7 @@ private struct ExerciseCardView: View {
         }
         .padding(8)
         .frame(minHeight: 58, maxHeight: .infinity)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 6))
+        .cardBackground(radius: 6)
         .contentShape(.rect)
     }
 
@@ -483,7 +499,7 @@ private struct ExerciseCardView: View {
         .overlay(alignment: .bottom) {
             if !isLast {
                 // 線はアイコンの右から引き、名前の左端とそろえる
-                Divider().padding(.leading, 32)
+                Divider().overlay(theme.listLine ?? .clear).padding(.leading, 32)
             }
         }
         .contentShape(.rect)

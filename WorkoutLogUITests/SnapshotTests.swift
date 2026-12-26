@@ -323,6 +323,33 @@ class SnapshotTests: XCTestCase {
         snapshot("6-settings-app")
     }
 
+    /// 外観「ホワイトアルバム」（#175）のホーム・記録・種目の履歴・設定を、1 回の起動で続けて撮る。
+    /// 端末がダークでも明るい画面のままなので、ライト・標準でだけ撮る
+    func testWhiteAlbum() throws {
+        if Self.isDark || Self.isLargeText { throw XCTSkip("ライト・標準でだけ撮る") }
+        launch(["-appearance", "whiteAlbum"],
+               exercises: [("ベンチプレス", "chest"), ("スクワット", "leg"), ("デッドリフト", "back"), ("アームカール", "arm")])
+        app.card("ベンチプレス").tap()
+        app.buttons["新しい記録"].tap()
+        XCTAssertTrue(app.buttons["セットを追加"].waitToAppear(timeout: 5))
+        try app.addSet(weight: "100", reps: "5")
+        try app.addSet(weight: "102.5", reps: "5")
+        try app.closeKeyboard()
+        snapshot("1-record")
+
+        back()
+        guard app.buttons["新しい記録"].waitForExistence(timeout: 5) else { return XCTFail("種目の履歴に戻らない") }
+        snapshot("2-history")
+
+        back()
+        guard app.buttons["部位"].waitToAppear(timeout: 5) else { return XCTFail("ホームに戻らない") }
+        snapshot("3-home")
+
+        button("設定").tap()
+        guard app.buttons["閉じる"].waitToAppear(timeout: 5) else { return XCTFail("設定のシートが出ない") }
+        snapshot("4-settings")
+    }
+
     /// ホームの並べ替えのメニュー・種目の長押しのメニュー・種目の削除の画面を、1 回の起動で続けて撮る。
     /// 画面を順に進めるので、途中で XCTFail で返ると、後の画面は撮らない
     func testHomeMenusAndExerciseDelete() {

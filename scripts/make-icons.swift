@@ -265,25 +265,43 @@ func drawAppIcon(in ctx: CGContext, size: CGFloat) {
     ctx.saveGState()
     // 影は下へ少しずらす。CoreGraphics は y が上向きなので、下は負の向き
     ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.035), blur: size * 0.06, color: rgb(0x000000, alpha: 0.55))
-    ctx.translateBy(x: size / 2, y: size / 2)
-    // 左下から右上へ上がる向き。CoreGraphics は y が上向きなので、左回りに 35°
-    ctx.rotate(by: 35 * .pi / 180)
-    ctx.translateBy(x: -size / 2, y: -size / 2)
-    // 重りの外の端が中心から 53.5 なので、それが 38%(中心から角までの余白を残す長さ)に収まるよう縮める
-    let scale: CGFloat = 0.38 / 0.535
-    let side = size * scale
-    fill(appIconDumbbell, in: ctx, rect: CGRect(x: (size - side) / 2, y: (size - side) / 2, width: side, height: side),
-         color: rgb(0xc8f23c))
+    drawDumbbell(in: ctx, size: size, color: rgb(0xc8f23c))
     ctx.restoreGState()
 }
 
-func writeAppIcon() throws {
+/// 外観「ホワイトアルバム」の App アイコン。白い紙に、ダンベルを型押ししたように浮かせる
+func drawWhiteAlbumIcon(in ctx: CGContext, size: CGFloat) {
+    ctx.setFillColor(rgb(0xefefeb))
+    ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+    // 右下の影と左上の光。CoreGraphics は y が上向きなので、下は負の向き
+    for (x, y, blur, color) in [(0.0137, -0.0176, 0.0254, rgb(0x4d4d48, alpha: 0.6)), (-0.0098, 0.0117, 0.0117, rgb(0xffffff))] {
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: size * x, height: size * y), blur: size * blur, color: color)
+        drawDumbbell(in: ctx, size: size, color: rgb(0xfafaf7))
+        ctx.restoreGState()
+    }
+}
+
+/// App アイコンの中央に、左下から右上へ 45° に傾けたダンベルを描く
+func drawDumbbell(in ctx: CGContext, size: CGFloat, color: CGColor) {
+    ctx.saveGState()
+    ctx.translateBy(x: size / 2, y: size / 2)
+    // CoreGraphics は y が上向きなので、正の向きが左回り
+    ctx.rotate(by: .pi / 4)
+    ctx.translateBy(x: -size / 2, y: -size / 2)
+    // 重りの外の端が中心から 53.5 なので、それが 39.7%(中心から角までの余白を残す長さ)に収まるよう縮める
+    let side = size * 0.397 / 0.535
+    fill(appIconDumbbell, in: ctx, rect: CGRect(x: (size - side) / 2, y: (size - side) / 2, width: side, height: side), color: color)
+    ctx.restoreGState()
+}
+
+func writeAppIcon(_ name: String, draw: (CGContext, CGFloat) -> Void) throws {
     let ctx = bitmap(width: 1024, height: 1024, opaque: true)
-    drawAppIcon(in: ctx, size: 1024)
-    let dir = assets.appendingPathComponent("AppIcon.appiconset")
-    try writePNG(ctx.makeImage()!, to: dir.appendingPathComponent("AppIcon.png"))
+    draw(ctx, 1024)
+    let dir = assets.appendingPathComponent("\(name).appiconset")
+    try writePNG(ctx.makeImage()!, to: dir.appendingPathComponent("\(name).png"))
     try writeJSON([
-        "images": [["filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"]],
+        "images": [["filename": "\(name).png", "idiom": "universal", "platform": "ios", "size": "1024x1024"]],
         "info": ["author": "xcode", "version": 1],
     ], to: dir.appendingPathComponent("Contents.json"))
 }
@@ -320,7 +338,8 @@ func writePreview(to url: URL) throws {
 }
 
 try writeJSON(["info": ["author": "xcode", "version": 1]], to: assets.appendingPathComponent("Contents.json"))
-try writeAppIcon()
+try writeAppIcon("AppIcon", draw: drawAppIcon)
+try writeAppIcon("AppIconWhiteAlbum", draw: drawWhiteAlbumIcon)
 // App アイコンのライムに揃える。ライトでは白の背景で文字が読めるよう(コントラスト比 4.5 以上)、暗くする
 try writeColor(0x5a7d00, dark: 0x9acd14, name: "AccentColor")
 // 形を消したり名前を変えたりしたときに古い画像が残らないよう、部位の画像と色はフォルダーごと書き直す

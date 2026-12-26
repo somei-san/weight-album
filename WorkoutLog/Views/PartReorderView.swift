@@ -83,6 +83,7 @@ private struct PartBand: View {
     let band: PartReorder.Band
     let height: CGFloat
     var isHeld = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 8) {
@@ -100,7 +101,8 @@ private struct PartBand: View {
         .minimumScaleFactor(0.5)
         .padding(.horizontal, 10)
         .frame(height: height)
-        .background(Color(isHeld ? .tertiarySystemBackground : .secondarySystemBackground), in: .rect(cornerRadius: 10))
+        .background(isHeld && !theme.isJacket ? Color(.tertiarySystemBackground) : .clear, in: .rect(cornerRadius: 10))
+        .cardBackground(radius: 10)
         .scaleEffect(isHeld ? 1.04 : 1)
         .shadow(color: .black.opacity(isHeld ? 0.35 : 0), radius: 12, y: 6)
     }

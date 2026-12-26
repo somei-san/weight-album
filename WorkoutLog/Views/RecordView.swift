@@ -80,6 +80,7 @@ struct RecordView: View {
     let target: Target
 
     @Environment(\.appDatabase) private var database
+    @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.intensity) private var intensity = IntensityKind.initial
     @AppStorage(SettingsKey.showsElapsed) private var showsElapsed = ShowsElapsed.initial
@@ -136,6 +137,7 @@ struct RecordView: View {
                 Text("前回  " + model.previousText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .themedListRow()
             }
             Section {
                 ForEach(listItems) { item in
@@ -148,22 +150,27 @@ struct RecordView: View {
                 }
                 if model.isEditing {
                     addButtons
+                        .themedListRow()
                         .listRowSeparator(.hidden)
                 }
             }
             Section("メモ") {
-                if model.isEditing {
-                    TextField("メモ", text: $model.memo, axis: .vertical)
-                        .cursorHiddenInUITests()
-                        .focused($isMemoFocused)
-                        .id(memoId)
-                        .onChange(of: model.memo) { model.saveMemo() }
-                } else {
-                    Text(model.memo)
+                Group {
+                    if model.isEditing {
+                        TextField("メモ", text: $model.memo, axis: .vertical)
+                            .cursorHiddenInUITests()
+                            .focused($isMemoFocused)
+                            .id(memoId)
+                            .onChange(of: model.memo) { model.saveMemo() }
+                    } else {
+                        Text(model.memo)
+                    }
                 }
+                .themedListRow()
             }
         }
         .listStyle(.plain)
+        .themedList(showsJacketMarks: true)
         // 境目の行は、ふつうの行の最小の高さ（44pt）より低くする
         .environment(\.defaultMinListRowHeight, 0)
         // 境目は、いちばん下のセットが変わったときと、次の行に打ち始めたときに動く。
@@ -178,7 +185,7 @@ struct RecordView: View {
         // 「✓」が出ていれば記録が残っている、と見て分かるようにするため。
         // 過去の記録は、見るだけのときは何も変えないので「‹」のまま。編集中は右上の「✓」（完了）で編集を終えさせ、
         // 左上は出さない。「✓」と「完了」が並ぶと、どちらを押せばよいか迷うため
-        .navigationBarBackButtonHidden(model.isPast ? model.isEditing : hasSavedRecord)
+        .themedBackButton(hidden: model.isPast ? model.isEditing : hasSavedRecord)
         .toolbar {
             if !model.isPast && hasSavedRecord {
                 ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton") {
@@ -213,7 +220,7 @@ struct RecordView: View {
                         withAnimation(motion) { model.isEditing = false }
                     }
                 } else {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ThemedToolbarItems(placement: .topBarTrailing) {
                         // 「‹」や「✓」と同じ丸にそろうよう、文字ではなく鉛筆だけを出す（#164）。
                         // 四角に鉛筆の square.and.pencil は、種目の履歴で「メモあり」の印に使っているので避ける
                         Button("編集", systemImage: "pencil") {
@@ -245,7 +252,7 @@ struct RecordView: View {
                             .contentShape(.rect)
                     }
                     // `.tint(.accentColor)` は、画面全体ではなくツールバーのボタンそれぞれに付ける。画面全体に付けると、過去の記録の「編集」のボタンまで `.accentColor` になるため
-                    .tint(.accentColor)
+                    .tint(theme.accent)
                     .noButtonShapeUnderline(tinted: true)
                 }
             }
@@ -346,6 +353,7 @@ struct RecordView: View {
                     editRow(i, row)
                 }
             }
+            .inked()
             // 行の下の線は、OS の区切り線ではなく、行の背景に自分で引く。
             // OS の区切り線は、行を消して下の行が詰まり終わった後に、出し入れがまとめて反映され、線が一瞬出て消えるため。
             // 背景に引けば、線は行と一緒に動き、出し入れも行の動きと同じ時間で薄く変わる。
@@ -365,15 +373,16 @@ struct RecordView: View {
         } else if let set = row.saved {
             // 閲覧モードは空の行を出さないので、番号はセットだけで数える
             viewRow(model.rows[..<i].filter { $0.saved != nil }.count + 1, set)
+                .themedListRow()
         }
     }
 
     /// 編集モードの行の背景。下の端に、OS の区切り線と同じ太さ（1pt）、色、左右の余白で線を引く
     private func rowBackground(showsLine: Bool) -> some View {
-        Color(uiColor: .systemBackground)
+        theme.background
             .overlay(alignment: .bottom) {
                 Rectangle()
-                    .fill(Color(uiColor: .separator))
+                    .fill(theme.line)
                     .frame(height: 1)
                     .padding(.horizontal, rowInset)
                     .opacity(showsLine ? 1 : 0)
@@ -428,7 +437,7 @@ struct RecordView: View {
         let typing = model.isTypingNextRow
         return ZStack {
             Rectangle()
-                .fill(Color(uiColor: .separator))
+                .fill(theme.line)
                 .frame(height: 1 / displayScale)
                 // ほかの区切り線と同じく、左右とも行の中身の端（16pt 内側）でそろえる
                 .padding(.horizontal, rowInset)
@@ -440,7 +449,7 @@ struct RecordView: View {
                     Button(action: duplicateLastSet) {
                         Image(systemName: "plus.square.on.square")
                             .font(.body)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(theme.accent)
                             .frame(minWidth: 44, minHeight: boundaryHeight)
                             .contentShape(.rect)
                     }
@@ -451,11 +460,12 @@ struct RecordView: View {
             }
             .padding(.horizontal, typing ? 6 : 10)
             // 線を切って、線の上に置いたように見せる
-            .background(Color(uiColor: .systemBackground))
+            .background(theme.background)
             .frame(maxWidth: .infinity, alignment: typing ? .leading : .center)
             .padding(.leading, typing ? rowInset + setNumberWidth + 4 : 0)
         }
         .frame(height: boundaryHeight)
+        .themedListRow()
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
     }
@@ -615,7 +625,7 @@ struct RecordView: View {
                     .focused($focus, equals: field)
                     .multilineTextAlignment(alignment)
                     .monospacedDigit()
-                    .foregroundStyle(focus == field ? Color.accentColor : .primary)
+                    .foregroundStyle(focus == field ? theme.accent : .primary)
                     .cursorHiddenInUITests()
                     .accessibilityIdentifier(field.accessibilityIdentifier)
                 // 打った数字を一の位の線の上に置くため、小数部の残りの分だけ右を空ける。整数部の残りの線は、欄の中の左に来る
@@ -678,7 +688,7 @@ struct RecordView: View {
                 }
             }
         }
-        .tint(.accentColor)
+        .tint(theme.accent)
         .noButtonShapeUnderline(tinted: true)
         .disabled(value == nil)
     }
@@ -945,7 +955,7 @@ private struct DateTimeSheet: View {
             .environment(\.locale, Locale(identifier: "ja_JP"))
             .environment(\.timeZone, timeZone)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ThemedToolbarItems(placement: .cancellationAction) {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
                 ConfirmToolbarItem("完了") {

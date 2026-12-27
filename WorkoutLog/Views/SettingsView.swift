@@ -166,6 +166,9 @@ struct AppSettingsForm: View {
                             if pro.isPro { Text("有効") }
                         }
                     }
+                    // LabeledContent をラベルにすると、ボタンの読み上げ名が空になる
+                    .accessibilityLabel("WeightAlbum Pro")
+                    .accessibilityValue(pro.isPro ? Text("有効") : Text(verbatim: ""))
                 }
             }
             .themedFormRow()

@@ -90,10 +90,13 @@ class SnapshotTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
-    /// 設定の下のほうの行を押す。画面の下の外にあると押せないことがあるので、押せる位置に来るまで送る。
-    /// 送る回数に上限を置くのは、送っても押せる位置に来ないときに、送り続けずに押して落とすため
+    /// 設定の下のほうの行を押す。画面の下の外にあると押せないことがあるので、行の全体が画面に入るまで送る。
+    /// 上の端だけが入った行も isHittable は true になるが、押す位置の中央は画面の外なので、枠も見る。
+    /// 送る回数に上限を置くのは、送っても押せる位置に来ないときに、送り続けずに押して落とすため。
+    /// Mac の負荷が高いと 1 回の送りで少ししか動かないことがあるので、上限は多めにする
     private func scrollAndTap(_ row: XCUIElement) {
-        for _ in 0..<3 where !row.isHittable {
+        for _ in 0..<12 {
+            if row.isHittable && app.frame.contains(row.frame) { break }
             app.swipeUp()
         }
         // CI では、移った先の画面の行が押された色のまま写ることがあった。送った勢いで一覧が動いている間に

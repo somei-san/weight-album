@@ -74,6 +74,7 @@ struct SettingsSheet: View {
 /// 設定の「アプリ全体」。全種目に効く設定
 struct AppSettingsForm: View {
     @Environment(\.appDatabase) private var database
+    @Environment(ProModel.self) private var pro
     @AppStorage(SettingsKey.intensity) private var intensity = IntensityKind.initial
     @AppStorage(SettingsKey.historyColumns) private var columnsRaw = HistoryColumn.initialRaw
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.initial
@@ -158,6 +159,13 @@ struct AppSettingsForm: View {
                         Text("データを書き出す (CSV)")
                     }
                     NavigationLink("データを読み込む (CSV)") { CSVImportView() }
+                }
+                Section {
+                    NavigationLink { ProView() } label: {
+                        LabeledContent("WeightAlbum Pro") {
+                            if pro.isPro { Text("有効") }
+                        }
+                    }
                 }
             }
             .themedFormRow()

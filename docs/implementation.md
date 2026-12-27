@@ -86,6 +86,18 @@ Xcode から実機に入れるアプリはいつも DEBUG ビルドで、実機�
 - 記録の共有(AI のアプリに渡す文章)は、押した時点で一時フォルダに `.txt` を書き、その URL を `UIActivityViewController` に渡す(`FileShare`)。文字列のまま渡すと受け手で「テキスト-….data」になり、`ShareLink` で共有先を選んでから作るファイルは Claude のアプリで「共有された内容を読み込めませんでした」になったため(#131)。
 - ほかのアプリの「このアプリで開く」で CSV を受けるため、`project.yml` の Info.plist に `CFBundleDocumentTypes` を `LSHandlerRank: Alternate` で書く。CSV をいつも開くアプリにならないようにするため。届いたファイルは `onOpenURL` で受け、CSV の読み込みのシートで読む。
 
+## Pro の購入
+
+StoreKit 2 で、非消耗型(一度買えばずっと使える)の商品 `weightalbum.pro` を 1 つ売る。サーバーは持たない。
+
+- Pro を使えるかは `ProModel.isPro` で見る。アプリに 1 つだけ作り、環境値で画面に渡す。起動のたびに `Transaction.currentEntitlements` で確かめ、`UserDefaults` などには保存しない。
+- どのビルドで Pro を使えるか:
+  - Release(App Store と TestFlight): 買うと使える。
+  - 実機の Debug: いつも使える。Mac から自分の iPhone に入れるのは Debug のビルドなので、作者は買わずに使える。
+  - シミュレーターの Debug: 買うまで使えない。購入と復元を試すため。
+- お金を払わずに試す: Xcode からシミュレーターで動かすと、App Store の代わりに `StoreKit/WeightAlbum.storekit` の商品が出る。Xcode の Debug > StoreKit > Manage Transactions で、返金と承認も試せる。`scripts/test.sh` などのコマンドラインから動かしたときは、この商品は出ない。
+- テストでは `ProStore` に偽のお店を渡し、StoreKit には触れない。コマンドラインの `xcodebuild` では StoreKit のテスト用の仕組み(`SKTestSession`)が動かないという報告があるため([Apple Developer Forums](https://developer.apple.com/forums/thread/826971))。
+
 ## 同期とバックアップ
 
 iCloud の同期は、有料の Apple Developer Program に入って CloudKit が使えるようになってから作る(#141)。記録・種目の設定・アプリの設定(今は `UserDefaults`)をまとめて同期する。手動のバックアップのファイルは作らない。

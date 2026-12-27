@@ -14,6 +14,9 @@ packages:
   SnapshotTesting:
     url: https://github.com/pointfreeco/swift-snapshot-testing
     from: "1.19.7"
+# Xcode で商品を直せるよう、ファイルの一覧に出す。アプリには入れない
+fileGroups:
+  - StoreKit
 targets:
   WorkoutLog:
     type: application
@@ -60,6 +63,8 @@ targets:
       # UI テストは、アプリを起動する引数で言語を渡す
       language: ja
       region: JP
+      # Xcode からシミュレーターで動かすときは、この中の商品を App Store の代わりに使い、お金を払わずに購入を試す
+      storeKitConfiguration: StoreKit/WeightAlbum.storekit
       testTargets:
         - WorkoutLogTests
         - WorkoutLogUITests

@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
+    "%@ で購入" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy for %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ で購入"
+          }
+        }
+      }
+    },
     "%@ と打つと %@%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -393,6 +410,74 @@
         }
       }
     },
+    "6 か月・1 年・全期間のグラフ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6-Month, 1-Year, and All-Time Charts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 か月・1 年・全期間のグラフ"
+          }
+        }
+      }
+    },
+    "AI に相談するときに便利" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handy when you ask an AI for advice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI に相談するときに便利"
+          }
+        }
+      }
+    },
+    "App Store から値段を読み込めませんでした。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load the price from the App Store."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store から値段を読み込めませんでした。"
+          }
+        }
+      }
+    },
+    "App Store に商品が見つかりません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The product wasn’t found on the App Store"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store に商品が見つかりません"
+          }
+        }
+      }
+    },
     "CSV の読み込み" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -406,6 +491,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CSV の読み込み"
+          }
+        }
+      }
+    },
+    "Pro でできること" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What You Get with Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro でできること"
+          }
+        }
+      }
+    },
+    "Pro を使えます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro Is Unlocked"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro を使えます"
           }
         }
       }
@@ -440,6 +559,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RPE「%@」は読めません。空か、1〜10 の数にします"
+          }
+        }
+      }
+    },
+    "WeightAlbum Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeightAlbum Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeightAlbum Pro"
           }
         }
       }
@@ -491,6 +627,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "■ %1$@（%2$@）"
+          }
+        }
+      }
+    },
+    "この Apple Account では、Pro の購入が見つかりませんでした。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Pro purchase was found for this Apple Account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Apple Account では、Pro の購入が見つかりませんでした。"
           }
         }
       }
@@ -639,6 +792,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべて"
+          }
+        }
+      }
+    },
+    "できませんでした: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn’t work: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "できませんでした: %@"
           }
         }
       }
@@ -1427,6 +1597,40 @@
         }
       }
     },
+    "値段を読み込み直す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload Price"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "値段を読み込み直す"
+          }
+        }
+      }
+    },
+    "値段を読み込んでいます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading price…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "値段を読み込んでいます"
+          }
+        }
+      }
+    },
     "全期間" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1847,6 +2051,23 @@
         }
       }
     },
+    "承認を待っています。承認されると、Pro を使えるようになります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval. Pro unlocks once it’s approved."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "承認を待っています。承認されると、Pro を使えるようになります。"
+          }
+        }
+      }
+    },
     "指標" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2199,6 +2420,23 @@
         }
       }
     },
+    "有効" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効"
+          }
+        }
+      }
+    },
     "期間" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2330,6 +2568,23 @@
         }
       }
     },
+    "無料では 10 種目まで" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free version holds up to 10"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料では 10 種目まで"
+          }
+        }
+      }
+    },
     "直近の記録" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2377,6 +2632,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移動平均"
+          }
+        }
+      }
+    },
+    "移動平均と代表線" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average and Trend Lines"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動平均と代表線"
           }
         }
       }
@@ -2462,6 +2734,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "種目の履歴の表示項目"
+          }
+        }
+      }
+    },
+    "種目の数を無制限に" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited Exercises"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "種目の数を無制限に"
           }
         }
       }
@@ -2874,6 +3163,23 @@
         }
       }
     },
+    "記録の共有" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Your Log"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録の共有"
+          }
+        }
+      }
+    },
     "記録の行がありません" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3061,6 +3367,57 @@
         }
       }
     },
+    "調子の波をならして、伸びているかを見る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smooth out the ups and downs to see your progress"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調子の波をならして、伸びているかを見る"
+          }
+        }
+      }
+    },
+    "買い切りです。一度買えば、ずっと使えます。機種を変えたときは、同じ Apple Account で「購入を復元」を押すと、また使えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One-time purchase. Buy once and keep it forever. On a new iPhone, tap “Restore Purchase” with the same Apple Account to unlock it again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買い切りです。一度買えば、ずっと使えます。機種を変えたときは、同じ Apple Account で「購入を復元」を押すと、また使えます。"
+          }
+        }
+      }
+    },
+    "購入を復元" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Purchase"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入を復元"
+          }
+        }
+      }
+    },
     "足すセット" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3210,6 +3567,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重なっていて読み込まない記録"
+          }
+        }
+      }
+    },
+    "長い目で見た伸びがわかる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See your progress over the long run"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長い目で見た伸びがわかる"
           }
         }
       }

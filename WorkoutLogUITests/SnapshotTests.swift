@@ -90,6 +90,23 @@ class SnapshotTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
+    /// 設定の下のほうの行を押す。画面の下の外にあると押せないことがあるので、押せる位置に来るまで送る。
+    /// 送る回数に上限を置くのは、送っても押せる位置に来ないときに、送り続けずに押して落とすため
+    private func scrollAndTap(_ row: XCUIElement) {
+        for _ in 0..<3 where !row.isHittable {
+            app.swipeUp()
+        }
+        // CI では、移った先の画面の行が押された色のまま写ることがあった。送った勢いで一覧が動いている間に
+        // 押したためとみて、行の位置が止まるまで待ってから押す
+        var frame = row.frame
+        for _ in 0..<10 {
+            usleep(300_000)
+            if row.frame == frame { break }
+            frame = row.frame
+        }
+        row.tap()
+    }
+
     private func back() {
         app.buttons["BackButton"].firstMatch.tap()
     }
@@ -186,21 +203,7 @@ class SnapshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["閉じる"].waitToAppear(timeout: 5), "設定のシートが出ない")
         snapshot("3-settings")
 
-        // 「データを読み込む」が画面の下の外にあると、押せないことがある。押せる位置に来るまで送る。
-        // 送る回数に上限を置くのは、送っても押せる位置に来ないときに、送り続けずに押して落とすため
-        let csvImport = button("データを読み込む")
-        for _ in 0..<3 where !csvImport.isHittable {
-            app.swipeUp()
-        }
-        // CI では、移った先の画面の行が押された色のまま写ることがあった。送った勢いで一覧が動いている間に
-        // 押したためとみて、「データを読み込む」の位置が止まるまで待ってから押す
-        var frame = csvImport.frame
-        for _ in 0..<10 {
-            usleep(300_000)
-            if csvImport.frame == frame { break }
-            frame = csvImport.frame
-        }
-        csvImport.tap()
+        scrollAndTap(button("データを読み込む"))
         XCTAssertTrue(app.navigationBars["CSV の読み込み"].waitToAppear(timeout: 5), "CSV の読み込みの画面に移らない")
         snapshot("4-csv-import")
 
@@ -323,6 +326,27 @@ class SnapshotTests: XCTestCase {
         snapshot("6-settings-app")
     }
 
+    /// Pro の画面を、買う前・復元する購入が無いとき・買った後の順に、1 回の起動で続けて撮る。
+    /// UI テストでは、App Store の代わりに偽のお店を使う（WorkoutLogApp の UITestingProStore）
+    func testPro() {
+        launch()
+        button("設定").tap()
+        guard app.buttons["閉じる"].waitToAppear(timeout: 5) else { return XCTFail("設定のシートが出ない") }
+        scrollAndTap(button("WeightAlbum Pro"))
+        let buy = app.buttons["¥980 で購入"]
+        guard buy.waitToAppear(timeout: 5) else { return XCTFail("値段の付いた購入のボタンが出ない") }
+        snapshot("1-offer")
+
+        button("購入を復元").tap()
+        XCTAssertTrue(app.staticTexts["この Apple Account では、Pro の購入が見つかりませんでした。"].waitToAppear(timeout: 5))
+        snapshot("2-nothing-to-restore")
+
+        buy.tap()
+        XCTAssertTrue(app.staticTexts["Pro を使えます"].waitToAppear(timeout: 5), "買っても Pro にならない")
+        XCTAssertFalse(buy.exists, "買った後も購入のボタンが残る")
+        snapshot("3-owned")
+    }
+
     /// 外観「ホワイトアルバム」（#175）のホーム・記録・種目の履歴・設定を、1 回の起動で続けて撮る。
     /// 端末がダークでも明るい画面のままなので、ライト・標準でだけ撮る
     func testWhiteAlbum() throws {
@@ -426,6 +450,12 @@ class SnapshotTests: XCTestCase {
         button("Import Data (CSV)").tap()
         XCTAssertTrue(app.navigationBars["Import CSV"].waitToAppear(timeout: 5))
         snapshotEnglish("8-csv-import")
+
+        back()
+        guard app.navigationBars["Settings"].waitToAppear(timeout: 5) else { return XCTFail("設定に戻らない") }
+        scrollAndTap(button("WeightAlbum Pro"))
+        XCTAssertTrue(app.buttons["Restore Purchase"].waitToAppear(timeout: 5))
+        snapshotEnglish("9-pro")
     }
 
     /// 英語の画面を撮り、訳し忘れた日本語が残っていないことも確かめる

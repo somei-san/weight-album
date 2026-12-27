@@ -3,11 +3,14 @@ import SwiftUI
 @main
 struct WorkoutLogApp: App {
     @State private var openedFile = OpenedFile()
+    @State private var pro = ProModel(store: WorkoutLogApp.proStore)
 
     var body: some Scene {
         WindowGroup {
             HomeView()
                 .environment(openedFile)
+                .environment(pro)
+                .task { await pro.observe() }
                 // ファイルアプリ・Dropbox・メールなどで CSV を「このアプリで開く」と、ここに渡される
                 .onOpenURL { url in
                     if url.isFileURL { openedFile.url = url }
@@ -26,7 +29,38 @@ struct WorkoutLogApp: App {
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
         return UserDefaults(suiteName: suiteName)!
     }()
+
+    /// Pro を買うお店。nil なら、買わなくても Pro を使える。
+    /// App Store に出すのは Release のビルドで、Mac から自分の iPhone に入れるのは Debug のビルドなので、
+    /// 実機の Debug では Pro をいつも使えるようにする（#155）。
+    /// シミュレーターの Debug では、購入と復元を試せるように、買うまで Pro にしない
+    private static var proStore: (any ProStore)? {
+        #if DEBUG && !targetEnvironment(simulator)
+        return nil
+        #elseif DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uiTesting") { return UITestingProStore() }
+        return AppStoreProStore()
+        #else
+        return AppStoreProStore()
+        #endif
+    }
 }
+
+#if DEBUG
+/// UI テスト用の偽のお店。App Store につながず、購入はいつも成功する。買ったことは、アプリを終えると消える
+private final class UITestingProStore: ProStore {
+    private var owned = false
+
+    func price() async throws -> String? { "¥980" }
+    func isOwned() async -> Bool { owned }
+    func purchase() async throws -> ProPurchaseResult {
+        owned = true
+        return .purchased
+    }
+    func sync() async throws {}
+    func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+}
+#endif
 
 /// 設定の外観を、ウィンドウに当てる
 private struct AppearanceModifier: ViewModifier {

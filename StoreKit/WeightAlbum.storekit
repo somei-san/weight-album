@@ -1,0 +1,53 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "5A1D7C3E",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "980",
+      "familyShareable" : false,
+      "internalID" : "7B20F4D1",
+      "localizations" : [
+        {
+          "description" : "すべての機能を使えるようにします",
+          "displayName" : "WeightAlbum Pro",
+          "locale" : "ja"
+        },
+        {
+          "description" : "Unlocks every feature",
+          "displayName" : "WeightAlbum Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "weightalbum.pro",
+      "referenceName" : "WeightAlbum Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "ja",
+    "_storefront" : "JPN",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

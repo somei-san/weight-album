@@ -65,7 +65,8 @@ struct ProView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let message {
                     Text(message)
-                        .foregroundStyle(.primary)
+                        // .primary だと、説明文と同じ灰色（footer の色）になる
+                        .foregroundStyle(Color.primary)
                 }
                 Text("買い切りです。一度買えば、ずっと使えます。機種を変えたときは、同じ Apple Account で「購入を復元」を押すと、また使えます。")
             }

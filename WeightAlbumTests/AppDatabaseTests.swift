@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 struct AppDatabaseTests {
     let database: AppDatabase

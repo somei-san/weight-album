@@ -1,6 +1,6 @@
 # UX 設計
 
-iOS 向け筋トレ記録アプリの UX 設計。画面の見た目は、UI テストのスナップショット（`WorkoutLogUITests/__Snapshots__`）で見られる。
+iOS 向け筋トレ記録アプリの UX 設計。画面の見た目は、UI テストのスナップショット（`WeightAlbumUITests/__Snapshots__`）で見られる。
 
 ## 前提
 

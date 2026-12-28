@@ -1,9 +1,9 @@
 import SwiftUI
 
 @main
-struct WorkoutLogApp: App {
+struct WeightAlbumApp: App {
     @State private var openedFile = OpenedFile()
-    @State private var pro = ProModel(store: WorkoutLogApp.proStore)
+    @State private var pro = ProModel(store: WeightAlbumApp.proStore)
 
     var body: some Scene {
         WindowGroup {

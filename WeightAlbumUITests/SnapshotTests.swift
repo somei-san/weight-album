@@ -1,7 +1,7 @@
 import SnapshotTesting
 import XCTest
 
-/// 各画面の見た目を、基準の画像（WorkoutLogUITests/__Snapshots__）と比べる。このクラスはライト・標準の文字サイズで撮り、
+/// 各画面の見た目を、基準の画像（WeightAlbumUITests/__Snapshots__）と比べる。このクラスはライト・標準の文字サイズで撮り、
 /// ダークと大きい文字サイズは、このクラスを継承したクラスで撮る。撮るシミュレーターは scripts/vrt-simulator.sh で用意する
 @MainActor
 class SnapshotTests: XCTestCase {
@@ -17,7 +17,7 @@ class SnapshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = true
-        // name は「-[WorkoutLogUITests.DarkSnapshotTests testHome]」の形
+        // name は「-[WeightAlbumUITests.DarkSnapshotTests testHome]」の形
         let screensForAllConditions = ["testHome", "testRecord"]
         if !Self.coversAllScreens, !screensForAllConditions.contains(where: { name.hasSuffix(" \($0)]") }) {
             throw XCTSkip("この条件では、ホームと記録の画面だけを撮る")
@@ -355,7 +355,7 @@ class SnapshotTests: XCTestCase {
     }
 
     /// Pro の画面を、買う前・復元する購入が無いとき・買った後の順に、1 回の起動で続けて撮る。
-    /// UI テストでは、App Store の代わりに偽のお店を使う（WorkoutLogApp の UITestingProStore）
+    /// UI テストでは、App Store の代わりに偽のお店を使う（WeightAlbumApp の UITestingProStore）
     func testPro() {
         launch()
         button("設定").tap()

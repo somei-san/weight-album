@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 struct CSVFileTests {
     @Test func 書き出すファイル名に書き出した日の日付を入れる() throws {

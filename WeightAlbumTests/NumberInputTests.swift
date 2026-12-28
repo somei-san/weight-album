@@ -1,5 +1,5 @@
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 struct NumberInputTests {
     @Test func 重さとRPEの欄は数字と最初のドット1つだけを残す() {

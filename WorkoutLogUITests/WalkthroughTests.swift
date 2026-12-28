@@ -149,7 +149,13 @@ final class WalkthroughTests: XCTestCase {
             }
         }
 
+        // 足した行には重さだけを打ってあるので、閉じる前に知らせる。閉じると、打ち終えたセットだけが残る
         back()
+        let unsaved = app.alerts["回数が空のセットがあります"]
+        XCTAssertTrue(unsaved.waitToAppear(timeout: 5), "回数が空のセットがあるのに知らせない")
+        shot("10c-保存されないセットの知らせ")
+        tap(unsaved.buttons["保存せずに閉じる"], "保存せずに閉じる")
+        sleep(1)
         shot("11-履歴-1件")
         XCTAssertTrue(app.staticTexts["1025 / 115.3 / 102.5"].exists, "履歴のボリュームが整数で出ていない")
 

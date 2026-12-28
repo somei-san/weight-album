@@ -80,11 +80,11 @@ jobs:
         include:
           - name: 単体と記録の操作と通しとスクロール
             unit: true
-            ui: -only-testing:WorkoutLogUITests/RecordTests -only-testing:WorkoutLogUITests/WalkthroughTests -only-testing:WorkoutLogUITests/HomeScrollTests
+            ui: -only-testing:WeightAlbumUITests/RecordTests -only-testing:WeightAlbumUITests/WalkthroughTests -only-testing:WeightAlbumUITests/HomeScrollTests
           - name: 見た目のライト・標準とダーク・標準
-            ui: -only-testing:WorkoutLogUITests/SnapshotTests -only-testing:WorkoutLogUITests/DarkSnapshotTests
+            ui: -only-testing:WeightAlbumUITests/SnapshotTests -only-testing:WeightAlbumUITests/DarkSnapshotTests
           - name: 種目の操作と見た目の XXXL
-            ui: -only-testing:WorkoutLogUITests/ExerciseTests -only-testing:WorkoutLogUITests/PartReorderTests -only-testing:WorkoutLogUITests/LargeTextSnapshotTests -only-testing:WorkoutLogUITests/DarkLargeTextSnapshotTests
+            ui: -only-testing:WeightAlbumUITests/ExerciseTests -only-testing:WeightAlbumUITests/PartReorderTests -only-testing:WeightAlbumUITests/LargeTextSnapshotTests -only-testing:WeightAlbumUITests/DarkLargeTextSnapshotTests
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -112,7 +112,7 @@ jobs:
       - name: ビルドする
         run: >
           xcodebuild build-for-testing
-          -project WorkoutLog.xcodeproj -scheme WorkoutLog
+          -project WeightAlbum.xcodeproj -scheme WeightAlbum
           -destination "platform=iOS Simulator,OS=27.0,name=iPhone 17" -derivedDataPath build
           -skipPackageUpdates
 
@@ -120,7 +120,7 @@ jobs:
       # 使わないので、xctestrun のシステムの添付を残さない設定にして、録画を始めさせない。スナップショットの画像はユーザーの添付で、この設定では消えない。
       # project.yml のスキームで止めないのは、手元で回すときは録画を残したいから（手元もこのスキームで回す）
       - name: UI テストの画面の録画を止める
-        run: plutil -replace WorkoutLogUITests.SystemAttachmentLifetime -string keepNever build/Build/Products/*.xctestrun
+        run: plutil -replace WeightAlbumUITests.SystemAttachmentLifetime -string keepNever build/Build/Products/*.xctestrun
 
       # テストを回すシミュレーターは、スナップショットを手元と同じ条件で比べるため、手元で撮るときと同じスクリプトで
       # iOS 27.0 の iPhone 17 の専用のものを用意する
@@ -134,7 +134,7 @@ jobs:
       # 失敗することがあった。その備えに、先に一度アプリを起動しておく
       - name: アプリを一度起動しておく
         run: |
-          xcrun simctl install "$SIMULATOR_ID" build/Build/Products/Debug-iphonesimulator/WorkoutLog.app
+          xcrun simctl install "$SIMULATOR_ID" build/Build/Products/Debug-iphonesimulator/WeightAlbum.app
           xcrun simctl launch "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
           sleep 10
           xcrun simctl terminate "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
@@ -150,7 +150,7 @@ jobs:
           xcodebuild test-without-building
           -xctestrun build/Build/Products/*.xctestrun
           -destination "id=$SIMULATOR_ID"
-          -only-testing:WorkoutLogTests
+          -only-testing:WeightAlbumTests
           -resultBundlePath results/unit.xcresult
 
       # 失敗したテストを 1 回だけ回し直す。アプリの起動が止まって落ちたときの備え。

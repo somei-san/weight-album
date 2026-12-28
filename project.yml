@@ -1,9 +1,9 @@
 # Xcode のプロジェクトは、このファイルから `xcodegen generate` で生成する。
 # 設定は Xcode の画面ではなくここで変える(生成し直すと、画面で変えた設定は消える)。
-name: WorkoutLog
+name: WeightAlbum
 options:
   bundleIdPrefix: io.github.somei-san
-  # 画面の文字は日本語で書き、英語は WorkoutLog/Localizable.xcstrings に持つ
+  # 画面の文字は日本語で書き、英語は WeightAlbum/Localizable.xcstrings に持つ
   developmentLanguage: ja
   deploymentTarget:
     iOS: "18.0"
@@ -18,16 +18,16 @@ packages:
 fileGroups:
   - StoreKit
 targets:
-  WorkoutLog:
+  WeightAlbum:
     type: application
     platform: iOS
     sources:
-      - WorkoutLog
+      - WeightAlbum
     dependencies:
       - package: GRDB
     # 生成する Info.plist に、自動で作られない項目だけを書く。ほかの項目は GENERATE_INFOPLIST_FILE で作る
     info:
-      path: WorkoutLog/Info.plist
+      path: WeightAlbum/Info.plist
       properties:
         # ファイルアプリ・Dropbox・メールなどの CSV を「このアプリで開く」で受け取る（#138）。
         # CSV をいつも開くアプリにはならないよう、順位は Alternate にする
@@ -44,6 +44,9 @@ targets:
       Release: Signing.xcconfig
     settings:
       base:
+        # iPhone に入っているアプリと記録を引き継ぐため、プロジェクトの名前を変える前の ID のままにする。
+        # 変えると別のアプリとして入り、記録が空になる
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.somei-san.WorkoutLog
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
@@ -66,18 +69,18 @@ targets:
       # Xcode からシミュレーターで動かすときは、この中の商品を App Store の代わりに使い、お金を払わずに購入を試す
       storeKitConfiguration: StoreKit/WeightAlbum.storekit
       testTargets:
-        - WorkoutLogTests
-        - WorkoutLogUITests
-  WorkoutLogUITests:
+        - WeightAlbumTests
+        - WeightAlbumUITests
+  WeightAlbumUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
       # スナップショットの画像は、テストがファイルの場所から直接読むので、バンドルに入れない
-      - path: WorkoutLogUITests
+      - path: WeightAlbumUITests
         excludes:
           - "**/__Snapshots__"
     dependencies:
-      - target: WorkoutLog
+      - target: WeightAlbum
       - package: SnapshotTesting
     settings:
       base:
@@ -85,13 +88,13 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         # この設定が無いと、UI テストのターゲットで SnapshotTesting が読む Swift Testing を読めず、ビルドが通らない
         TESTING_FRAMEWORK_MODULE_ALIAS_FLAGS: ""
-  WorkoutLogTests:
+  WeightAlbumTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - WorkoutLogTests
+      - WeightAlbumTests
     dependencies:
-      - target: WorkoutLog
+      - target: WeightAlbum
     settings:
       base:
         SWIFT_VERSION: "6.0"

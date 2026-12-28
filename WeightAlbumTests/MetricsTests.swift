@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 struct MetricsTests {
     private func sets(_ values: [(Double, Int)]) -> [WorkoutSet] {

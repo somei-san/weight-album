@@ -13,4 +13,4 @@ build/
 .swiftpm/
 
 # project.yml の info から生成する
-WorkoutLog/Info.plist
+WeightAlbum/Info.plist

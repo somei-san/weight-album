@@ -61,7 +61,7 @@ Xcode から実機に入れるアプリはいつも DEBUG ビルドで、実機�
 
 画面は日本語と英語で出す。端末の言語（iOS の設定でアプリごとに選んだ言語も含む）が日本語なら日本語、それ以外なら英語にする。アプリの中に言語の設定は持たない。
 
-- 画面の文字は、コードに日本語で書き、`WorkoutLog/Localizable.xcstrings` に日本語をキーにして英語を持つ。`Text("…")` などに直接書けない `String` の文字は `String(localized:)` で包む。文字を足したら、一覧に日本語と英語の両方を足す。
+- 画面の文字は、コードに日本語で書き、`WeightAlbum/Localizable.xcstrings` に日本語をキーにして英語を持つ。`Text("…")` などに直接書けない `String` の文字は `String(localized:)` で包む。文字を足したら、一覧に日本語と英語の両方を足す。
 - 利用者が付けた種目の名前とメモは訳さない。
 - 日付は、日本語では決まった形（2026/12/09(水)）、英語では端末の地域の並び（Wed, Dec 9, 2026 など）で出す。
 - CSV の見出しと部位は画面の言語で書き出し、どちらの言語でも読み込む。CSV と AI に渡す文章の日付は、どの言語でも `2026/12/09 18:30` の形にする。
@@ -104,7 +104,7 @@ iCloud の同期は、有料の Apple Developer Program に入って CloudKit �
 
 ## アイコンと色
 
-App アイコンと部位の形は、`scripts/make-icons.swift` が CoreGraphics で描き、`WorkoutLog/Assets.xcassets` に書き出す。部位の色とアクセントカラーも、このスクリプトが値を持ち、アセットカタログの色として書き出す。形や色を変えるときは、このスクリプトを直して `swift scripts/make-icons.swift` で書き出し直す。書き出した画像と色は手で編集しない。
+App アイコンと部位の形は、`scripts/make-icons.swift` が CoreGraphics で描き、`WeightAlbum/Assets.xcassets` に書き出す。部位の色とアクセントカラーも、このスクリプトが値を持ち、アセットカタログの色として書き出す。形や色を変えるときは、このスクリプトを直して `swift scripts/make-icons.swift` で書き出し直す。書き出した画像と色は手で編集しない。
 
 - App アイコン: 1024×1024 の不透明な PNG を 1 枚。黒のグラデーションに、45° に傾けたライムの六角ダンベル。同じ形で、外観「ジェントリー・ウィープス」用の `AppIconGentlyWeeps`(氷と、右下に小さな結晶)と「ホワイトアルバム」用の `AppIconWhiteAlbum`(白い型押し)も書き出し、外観を選ぶと切り替える
 - 部位の形: 部位ごとに、体の残り(`<部位>-base`)と鍛える部位(`<部位>-target`)の 2 枚のテンプレート画像。どちらもベクターの PDF。1 枚の画像には 1 色しか付けられないので 2 枚に分け、画面の側で部位の色の濃さを変えて重ねる。その他は鍛える部位の画像をダンベルにし、体の残りの画像は空にする
@@ -126,7 +126,7 @@ App アイコンと部位の形は、`scripts/make-icons.swift` が CoreGraphics
 
 ## 見た目の回帰テスト
 
-各画面を UI テスト（`WorkoutLogUITests/SnapshotTests.swift`）で撮り、[swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) で基準の画像（`WorkoutLogUITests/__Snapshots__/`）と比べる。キーボードとシートも写すため、ビューを直接描かずに、シミュレーターの画面を撮る。
+各画面を UI テスト（`WeightAlbumUITests/SnapshotTests.swift`）で撮り、[swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) で基準の画像（`WeightAlbumUITests/__Snapshots__/`）と比べる。キーボードとシートも写すため、ビューを直接描かずに、シミュレーターの画面を撮る。
 
 - 撮る条件: ライトとダーク × 標準と XXXL の文字サイズの 4 通り。XXXL は、アクセシビリティの設定を使わずに選べる中で一番大きい文字サイズ。
   - 全部の画面を撮るのは、ライト・標準とダーク・XXXL だけ。ダーク・標準とライト・XXXL では、部品が多くて崩れやすいホームと記録の画面だけを撮る。UI テストの時間を減らすため。

@@ -8,7 +8,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-let assets = root.appendingPathComponent("WorkoutLog/Assets.xcassets")
+let assets = root.appendingPathComponent("WeightAlbum/Assets.xcassets")
 
 func rgb(_ hex: Int, alpha: CGFloat = 1) -> CGColor {
     CGColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,

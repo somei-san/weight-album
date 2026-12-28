@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 struct AnalysisTests {
     let today: LocalDay

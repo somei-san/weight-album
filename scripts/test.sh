@@ -4,8 +4,8 @@
 #
 #   scripts/test.sh                                   単体テストだけ（30 秒ほど）
 #   scripts/test.sh RecordTests SnapshotTests/testRecord
-#                                                     選んだ UI テストのクラスかテストだけ（WorkoutLogUITests/ は省ける）
-#   scripts/test.sh WorkoutLogTests WorkoutLogUITests 全部（UI テストに 30 分弱かかる）
+#                                                     選んだ UI テストのクラスかテストだけ（WeightAlbumUITests/ は省ける）
+#   scripts/test.sh WeightAlbumTests WeightAlbumUITests 全部（UI テストに 30 分弱かかる）
 #
 #   scripts/test.sh --record SnapshotTests/testRecord 選んだ見た目の回帰テストで、違いの出た画像を撮り直す
 #                                                     （撮り直した回のテストは落ちる）
@@ -24,7 +24,7 @@ fi
 
 tests=()
 if [ $# -eq 0 ]; then
-  tests=(-only-testing:WorkoutLogTests)
+  tests=(-only-testing:WeightAlbumTests)
 fi
 for name in "$@"; do
   case "$name" in
@@ -32,8 +32,8 @@ for name in "$@"; do
       echo "知らないオプション: ${name}（--record は最初に書く）" >&2
       exit 1
       ;;
-    WorkoutLogTests* | WorkoutLogUITests*) tests+=("-only-testing:$name") ;;
-    *) tests+=("-only-testing:WorkoutLogUITests/$name") ;;
+    WeightAlbumTests* | WeightAlbumUITests*) tests+=("-only-testing:$name") ;;
+    *) tests+=("-only-testing:WeightAlbumUITests/$name") ;;
   esac
 done
 
@@ -45,7 +45,7 @@ udid=$(scripts/vrt-simulator.sh)
 
 # Mac の負荷が高いときに UI テストが落ちることがあったので、並べて回さず、1 台で順に回す
 xcodebuild test \
-  -project WorkoutLog.xcodeproj -scheme WorkoutLog \
+  -project WeightAlbum.xcodeproj -scheme WeightAlbum \
   -destination "id=$udid" -derivedDataPath build \
   -parallel-testing-enabled NO \
   -quiet \

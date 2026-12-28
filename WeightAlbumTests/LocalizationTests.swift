@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 /// 日本語と英語の出し分け。単体テストは日本語で回るので、英語は言語を渡すか、英語の文字の一覧を直接読んで確かめる
 struct LocalizationTests {

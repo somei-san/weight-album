@@ -1,5 +1,5 @@
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 struct ExerciseSearchTests {
     @Test(arguments: [

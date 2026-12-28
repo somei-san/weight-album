@@ -17,7 +17,7 @@ set -euo pipefail
 repo=${WORKOUT_LOG_REPO:-$(cd "$(dirname "$0")/.." && pwd)}
 work="$HOME/Library/Caches/workout-log-device"
 state="$HOME/Library/Caches/workout-log-device.last"
-app="$work/build/Build/Products/Debug-iphoneos/WorkoutLog.app"
+app="$work/build/Build/Products/Debug-iphoneos/WeightAlbum.app"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 auto=false
 [ "${1:-}" = --auto ] && auto=true
@@ -105,7 +105,7 @@ xcodegen generate --quiet
 if $renew && [ -f "$app/embedded.mobileprovision" ]; then
   log "署名の期限が近いので、Xcode に署名のプロファイルを作り直させる"
   grep -la "$(profile_value Entitlements.application-identifier)" "$profiles"/*.mobileprovision 2>/dev/null | xargs -I{} rm -f {} || true
-  open -g -a Xcode WorkoutLog.xcodeproj
+  open -g -a Xcode WeightAlbum.xcodeproj
   for _ in $(seq 60); do
     [ -n "$(find "$profiles" -name '*.mobileprovision' -newer "$devices" 2>/dev/null)" ] && break
     sleep 2
@@ -117,7 +117,7 @@ fi
 log "$(git log -1 --format='%h %s') をビルドする"
 # Xcode から入れるときと同じ Debug でビルドする。iPhone が unavailable でもビルドできるよう、実行先は iOS 全般にする
 xcodebuild build \
-  -project WorkoutLog.xcodeproj -scheme WorkoutLog -configuration Debug \
+  -project WeightAlbum.xcodeproj -scheme WeightAlbum -configuration Debug \
   -destination generic/platform=iOS -derivedDataPath build \
   -allowProvisioningUpdates -quiet || {
   log "ビルドに失敗した"

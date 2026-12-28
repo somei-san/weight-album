@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 import Testing
-@testable import WorkoutLog
+@testable import WeightAlbum
 
 struct HomeOrderTests {
     @Test(arguments: [(nil, 0), (0, 0), (2, 0), (3, 1), (6, 1), (7, 2), (13, 2), (14, 3), (29, 3), (30, 5), (400, 5)])

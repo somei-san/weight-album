@@ -512,4 +512,55 @@ struct RecordModelTests {
         let added = try #require(model.rowAfter(second))
         #expect(model.rows.map(\.id) == [first, second, added])
     }
+
+    @Test func 重さが空で回数だけのセットは知らせ_重さに0を入れれば保存する() async throws {
+        let exercise = try insertExercise()
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        #expect(model.unsavedSets.isEmpty)
+
+        model.setValue(model.rows[0].id, \.reps, "8")
+        #expect(model.unsavedSets == .init(reps: [8]))
+        #expect(model.unsavedSets.title == "重さが空のセットがあります")
+        #expect(model.unsavedSets.message == "このまま閉じると、8 回のセットは保存されません。")
+        #expect(try recordCount() == 0)
+
+        model.setValue(model.rows[0].id, \.weight, "0")
+        #expect(model.unsavedSets.isEmpty)
+        #expect(try savedSets().map { "\($0.weight)×\($0.reps)" } == ["0.0×8"])
+    }
+
+    @Test func 回数が空で重さだけのセットは知らせ_捨てると空の行に戻る() async throws {
+        let exercise = try insertExercise()
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        model.setValue(model.rows[0].id, \.weight, "22.5")
+        #expect(model.unsavedSets == .init(weights: [22.5]))
+        #expect(model.unsavedSets.title == "回数が空のセットがあります")
+        #expect(model.unsavedSets.message == "このまま閉じると、22.5 kg のセットは保存されません。")
+
+        model.discardUnsavedSets()
+        #expect(model.unsavedSets.isEmpty)
+        #expect(model.rows.map(\.weight) == [""])
+        #expect(try recordCount() == 0)
+    }
+
+    @Test func 上の行から写しただけの重さは知らせず_打ち直したら知らせる() async throws {
+        let exercise = try insertExercise(initialRowCount: 2)
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        model.setValue(model.rows[0].id, \.weight, "60")
+        model.setValue(model.rows[0].id, \.reps, "10")
+        #expect(model.copyWeightAbove(model.rows[1].id))
+        #expect(model.unsavedSets.isEmpty)
+
+        model.setValue(model.rows[1].id, \.weight, "62.5")
+        #expect(model.unsavedSets == .init(weights: [62.5]))
+    }
+
+    @Test func 重さが空のセットと回数が空のセットが両方あれば_まとめて知らせる() {
+        let both = RecordModel.UnsavedSets(reps: [8], weights: [20])
+        #expect(both.title == "重さか回数が空のセットがあります")
+        #expect(both.message == "このまま閉じると、そのセットは保存されません。")
+    }
 }

@@ -17,6 +17,8 @@ struct RecordView: View {
         var reps = ""
         var rpe = ""
         var rir = ""
+        /// 重さが、打ったものではなく、1 つ上の行から写したものか
+        var isWeightCopied = false
 
         /// 規定の桁数で打つと「095.」のように末尾に「.」が残ることがあるので、外して読む
         var weightValue: Double? {
@@ -77,6 +79,14 @@ struct RecordView: View {
         }
     }
 
+    /// 編集を終える道。片方だけのセットがあれば、どちらでも先に知らせる
+    private enum Exit {
+        /// 種目の履歴に戻る
+        case close
+        /// 過去の記録の編集を終えて、閲覧モードに戻る
+        case finishEditing
+    }
+
     let target: Target
 
     @Environment(\.appDatabase) private var database
@@ -91,6 +101,9 @@ struct RecordView: View {
     @State private var isChoosingDate = false
     @Environment(OpenedFile.self) private var openedFile: OpenedFile?
     @State private var isConfirmingRecordDelete = false
+    /// 片方だけのセットを知らせている間の、終え方と中身。閉じるアニメーションの間も文が変わらないよう、出したときの値を持つ
+    @State private var exitWarning: (exit: Exit, sets: RecordModel.UnsavedSets)?
+    @State private var isWarningExit = false
     @FocusState private var focus: Field?
     @FocusState private var isMemoFocused: Bool
     @State private var isKeyboardShown = false
@@ -185,14 +198,33 @@ struct RecordView: View {
         // 「✓」が出ていれば記録が残っている、と見て分かるようにするため。
         // 過去の記録は、見るだけのときは何も変えないので「‹」のまま。編集中は右上の「✓」（完了）で編集を終えさせ、
         // 左上は出さない。「✓」と「完了」が並ぶと、どちらを押せばよいか迷うため
-        .themedBackButton(hidden: model.isPast ? model.isEditing : hasSavedRecord)
+        // 重さか回数の片方だけを打ったセットがあるときは、OS の「‹」では戻る前に止められないので、同じ形の自前の「‹」に替える
+        .themedBackButton(hidden: model.isPast ? model.isEditing : hasSavedRecord || warnsBeforeExit)
         .toolbar {
-            if !model.isPast && hasSavedRecord {
-                ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton") {
-                    focus = nil
-                    dismiss()
+            if !model.isPast {
+                if hasSavedRecord {
+                    ConfirmToolbarItem("保存して戻る", placement: .topBarLeading, identifier: "BackButton") { leave(.close) }
+                } else if warnsBeforeExit {
+                    ThemedToolbarItems(placement: .topBarLeading) {
+                        Button("戻る", systemImage: "chevron.backward") { leave(.close) }
+                            .accessibilityIdentifier("BackButton")
+                    }
                 }
             }
+        }
+        // 左端からなぞって戻るときも、同じように止めて知らせる
+        .onChange(of: warnsBeforeExit, initial: true) { _, warns in
+            BackSwipe.intercept = warns ? { leave(.close) } : nil
+        }
+        .onDisappear { BackSwipe.intercept = nil }
+        .alert(exitWarning?.sets.title ?? "", isPresented: $isWarningExit, presenting: exitWarning) { warning in
+            Button("保存せずに閉じる", role: .destructive) {
+                model.discardUnsavedSets()
+                finish(warning.exit)
+            }
+            Button("入力に戻る", role: .cancel) {}
+        } message: { warning in
+            Text(warning.sets.message)
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -215,10 +247,7 @@ struct RecordView: View {
             if model.isPast {
                 // 空の行・境目・「＋」がまとめて出入りするので、いきなり変えずに動かす
                 if model.isEditing {
-                    ConfirmToolbarItem("完了", placement: .topBarTrailing) {
-                        focus = nil
-                        withAnimation(motion) { model.isEditing = false }
-                    }
+                    ConfirmToolbarItem("完了", placement: .topBarTrailing) { leave(.finishEditing) }
                 } else {
                     ThemedToolbarItems(placement: .topBarTrailing) {
                         // 「‹」や「✓」と同じ丸にそろうよう、文字ではなく鉛筆だけを出す（#164）。
@@ -281,7 +310,10 @@ struct RecordView: View {
         }
         // ほかのアプリから CSV を渡されたら、ホームが読み込みのシートを出せるように閉じる
         .onChange(of: openedFile?.url) { _, url in
-            if url != nil { isChoosingDate = false }
+            if url != nil {
+                isChoosingDate = false
+                isWarningExit = false
+            }
         }
         .confirmationDialog("記録を削除", isPresented: $isConfirmingRecordDelete, titleVisibility: .visible) {
             Button("記録を削除", role: .destructive) {
@@ -324,6 +356,24 @@ struct RecordView: View {
 
     /// セットかメモを 1 つでも保存して、1 回の記録ができているか。戻っても記録が残るかどうか
     private var hasSavedRecord: Bool { model.record != nil }
+
+    /// 重さか回数の片方だけを打ったセットがあり、終える前に知らせるか
+    private var warnsBeforeExit: Bool { model.isEditing && !model.unsavedSets.isEmpty }
+
+    /// 編集を終える。片方だけのセットがあれば、終えずに知らせる
+    private func leave(_ exit: Exit) {
+        focus = nil
+        guard warnsBeforeExit else { return finish(exit) }
+        exitWarning = (exit, model.unsavedSets)
+        isWarningExit = true
+    }
+
+    private func finish(_ exit: Exit) {
+        switch exit {
+        case .close: dismiss()
+        case .finishEditing: withAnimation(motion) { model.isEditing = false }
+        }
+    }
 
     /// 表示が変わるときの動き。アプリ全体でそろえる
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }

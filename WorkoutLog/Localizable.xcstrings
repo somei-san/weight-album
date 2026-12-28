@@ -648,6 +648,69 @@
         }
       }
     },
+    "このまま閉じると、%@ kg のセットは保存されません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you close now, your %@ kg set won’t be saved."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このまま閉じると、%@ kg のセットは保存されません。"
+          }
+        }
+      }
+    },
+    "このまま閉じると、%lld 回のセットは保存されません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "If you close now, your set of %lld rep won’t be saved."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "If you close now, your set of %lld reps won’t be saved."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このまま閉じると、%lld 回のセットは保存されません。"
+          }
+        }
+      }
+    },
+    "このまま閉じると、そのセットは保存されません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you close now, those sets won’t be saved."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このまま閉じると、そのセットは保存されません。"
+          }
+        }
+      }
+    },
     "この期間の記録はありません" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1597,6 +1660,23 @@
         }
       }
     },
+    "保存せずに閉じる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Without Saving"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存せずに閉じる"
+          }
+        }
+      }
+    },
     "値段を読み込み直す" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1627,6 +1707,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "値段を読み込んでいます"
+          }
+        }
+      }
+    },
+    "入力に戻る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Editing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力に戻る"
           }
         }
       }
@@ -1916,6 +2013,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回数「%@」は読めません。1 以上の整数にします"
+          }
+        }
+      }
+    },
+    "回数が空のセットがあります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Set Has No Reps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回数が空のセットがあります"
           }
         }
       }
@@ -3550,6 +3664,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重さ「%@」は読めません。0 以上の数にします"
+          }
+        }
+      }
+    },
+    "重さか回数が空のセットがあります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some Sets Are Missing Weight or Reps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重さか回数が空のセットがあります"
+          }
+        }
+      }
+    },
+    "重さが空のセットがあります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Set Has No Weight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重さが空のセットがあります"
           }
         }
       }

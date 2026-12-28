@@ -262,6 +262,31 @@ class SnapshotTests: XCTestCase {
     }
 
     /// 規定の桁数で次の欄へ移る種目の、打っている途中の桁ごとの下線（#159）
+    /// 重さか回数の片方だけを打って閉じようとしたときの知らせ
+    func testUnsavedSet() throws {
+        launch(exercises: [("懸垂", "back")])
+        app.card("懸垂").tap()
+        app.buttons["新しい記録"].tap()
+        let fields = app.textFields.matching(identifier: "重さと回数")
+        guard fields.element(boundBy: 1).waitToAppear(timeout: 5) else { return XCTFail("新しい記録が開かない") }
+        app.type("8", into: fields.element(boundBy: 1))
+        try app.closeKeyboard()
+        back()
+        let noWeight = app.alerts["重さが空のセットがあります"]
+        guard noWeight.waitToAppear(timeout: 5) else { return XCTFail("重さが空でも知らせない") }
+        snapshot("1-no-weight")
+
+        noWeight.buttons["保存せずに閉じる"].tap()
+        guard app.buttons["新しい記録"].waitForExistence(timeout: 5) else { return XCTFail("種目の履歴に戻らない") }
+        app.buttons["新しい記録"].tap()
+        guard fields.element(boundBy: 1).waitToAppear(timeout: 5) else { return XCTFail("新しい記録が開かない") }
+        app.type("20", into: fields.element(boundBy: 0))
+        try app.closeKeyboard()
+        back()
+        guard app.alerts["回数が空のセットがあります"].waitToAppear(timeout: 5) else { return XCTFail("回数が空でも知らせない") }
+        snapshot("2-no-reps")
+    }
+
     func testRecordFixedDigits() {
         launch(exercises: [("ベンチプレス", "chest:fixedDigits")])
         // testRecord と同じく、キーパッドを開く前に文字のキーボードを一度出して、キーパッドの数字の書体をそろえる

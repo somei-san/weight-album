@@ -261,7 +261,6 @@ class SnapshotTests: XCTestCase {
         snapshot("8-two-sets")
     }
 
-    /// 規定の桁数で次の欄へ移る種目の、打っている途中の桁ごとの下線（#159）
     /// 重さか回数の片方だけを打って閉じようとしたときの知らせ
     func testUnsavedSet() throws {
         launch(exercises: [("懸垂", "back")])
@@ -287,6 +286,7 @@ class SnapshotTests: XCTestCase {
         snapshot("2-no-reps")
     }
 
+    /// 規定の桁数で次の欄へ移る種目の、打っている途中の桁ごとの下線（#159）
     func testRecordFixedDigits() {
         launch(exercises: [("ベンチプレス", "chest:fixedDigits")])
         // testRecord と同じく、キーパッドを開く前に文字のキーボードを一度出して、キーパッドの数字の書体をそろえる

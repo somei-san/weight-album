@@ -135,9 +135,9 @@ jobs:
       - name: アプリを一度起動しておく
         run: |
           xcrun simctl install "$SIMULATOR_ID" build/Build/Products/Debug-iphonesimulator/WeightAlbum.app
-          xcrun simctl launch "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
+          xcrun simctl launch "$SIMULATOR_ID" io.github.somei-san.WeightAlbum
           sleep 10
-          xcrun simctl terminate "$SIMULATOR_ID" io.github.somei-san.WorkoutLog
+          xcrun simctl terminate "$SIMULATOR_ID" io.github.somei-san.WeightAlbum
           # シミュレーターの負荷が下がらずにテストが固まったことがあるので、固まったときに比べられるよう負荷を残す
           uptime
 

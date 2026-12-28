@@ -44,9 +44,9 @@ targets:
       Release: Signing.xcconfig
     settings:
       base:
-        # iPhone に入っているアプリと記録を引き継ぐため、プロジェクトの名前を変える前の ID のままにする。
-        # 変えると別のアプリとして入り、記録が空になる
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.somei-san.WorkoutLog
+        # 変えると、iPhone には別のアプリとして入り、記録が空になる。
+        # ターゲットの名前を変えても一緒に変わらないよう、自動で決めさせずに書いておく
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.somei-san.WeightAlbum
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES

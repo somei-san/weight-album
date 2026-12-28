@@ -18,6 +18,32 @@ final class RecordModel {
         case needsConfirmation
     }
 
+    /// 重さか回数の片方だけを打った、保存されないセット。画面を閉じる前に知らせる
+    struct UnsavedSets: Equatable {
+        /// 重さが空のセットの回数
+        var reps: [Int] = []
+        /// 回数が空のセットの重さ
+        var weights: [Double] = []
+
+        var isEmpty: Bool { reps.isEmpty && weights.isEmpty }
+
+        var title: String {
+            if weights.isEmpty { return String(localized: "重さが空のセットがあります") }
+            if reps.isEmpty { return String(localized: "回数が空のセットがあります") }
+            return String(localized: "重さか回数が空のセットがあります")
+        }
+
+        var message: String {
+            if reps.count == 1, weights.isEmpty {
+                return String(localized: "このまま閉じると、\(reps[0]) 回のセットは保存されません。")
+            }
+            if weights.count == 1, reps.isEmpty {
+                return String(localized: "このまま閉じると、\(Format.weight(weights[0])) kg のセットは保存されません。")
+            }
+            return String(localized: "このまま閉じると、そのセットは保存されません。")
+        }
+    }
+
     private(set) var exercise: Exercise?
     /// 保存した 1 回の記録。新しい記録では、最初のセットかメモができるまで nil
     private(set) var record: WorkoutRecord?
@@ -193,6 +219,27 @@ final class RecordModel {
         return true
     }
 
+    /// 片方が空で保存されないセット。
+    /// 1 つ上の行から写しただけの重さは数えない。自分で打っていない値のために、閉じるたびに止めないようにするため
+    var unsavedSets: UnsavedSets {
+        var unsaved = UnsavedSets()
+        for row in rows where row.saved == nil {
+            switch (row.weightValue, row.repsValue) {
+            case (nil, let reps?): unsaved.reps.append(reps)
+            case (let weight?, nil) where !row.isWeightCopied: unsaved.weights.append(weight)
+            default: break
+            }
+        }
+        return unsaved
+    }
+
+    /// 片方だけのセットの値を捨て、空の行に戻す
+    func discardUnsavedSets() {
+        for i in rows.indices where rows[i].saved == nil && (rows[i].weightValue != nil || rows[i].repsValue != nil) {
+            rows[i] = SetRow()
+        }
+    }
+
     func index(of rowId: UUID) -> Int? {
         rows.firstIndex { $0.id == rowId }
     }
@@ -211,6 +258,7 @@ final class RecordModel {
     func setValue(_ rowId: UUID, _ keyPath: WritableKeyPath<SetRow, String>, _ value: String) {
         guard let i = index(of: rowId), rows[i][keyPath: keyPath] != value else { return }
         rows[i][keyPath: keyPath] = value
+        if keyPath == \.weight { rows[i].isWeightCopied = false }
         persist(i)
     }
 
@@ -229,6 +277,7 @@ final class RecordModel {
     func copyWeightAbove(_ rowId: UUID) -> Bool {
         guard let i = index(of: rowId), let above = rowAbove(rowId)?.weightValue else { return false }
         rows[i].weight = Format.weight(above)
+        rows[i].isWeightCopied = true
         persist(i)
         return true
     }

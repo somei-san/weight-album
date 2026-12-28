@@ -121,6 +121,12 @@ private struct ConfirmCircleButtonStyle: ButtonStyle {
     }
 }
 
+/// 左端からなぞって戻る前に、確かめることがあるときの処理。入れてある間は、なぞっても戻らずにこれを呼ぶ
+@MainActor
+enum BackSwipe {
+    static var intercept: (() -> Void)?
+}
+
 /// 「‹」を消して自前のボタンを左上に置くと、OS は画面の左端から右へなぞって戻る動きを止める。
 /// 記録の画面の左上を「✓」にしても、なぞって戻れるように、戻れる画面があるときはいつでも動かす
 extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
@@ -130,6 +136,12 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        gestureRecognizer == interactivePopGestureRecognizer ? viewControllers.count > 1 : true
+        guard gestureRecognizer == interactivePopGestureRecognizer else { return true }
+        guard viewControllers.count > 1 else { return false }
+        if let intercept = BackSwipe.intercept {
+            intercept()
+            return false
+        }
+        return true
     }
 }

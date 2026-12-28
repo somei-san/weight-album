@@ -114,6 +114,55 @@ final class RecordTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["前回  20kg×8"].waitToAppear(timeout: 5), "2 回目の「新しい記録」に「前回」が出ない")
     }
 
+    /// 種目を入れて起動し、新しい記録を開いて、重さか回数の片方だけを入れる
+    private func typeOnly(weight: String? = nil, reps: String? = nil) throws {
+        app.launchEmpty(exercises: [("懸垂", "back")])
+        app.card("懸垂").tap()
+        app.buttons["新しい記録"].tap()
+        let fields = app.textFields.matching(identifier: "重さと回数")
+        XCTAssertTrue(fields.element(boundBy: 1).waitToAppear(timeout: 5))
+        if let weight { app.type(weight, into: fields.element(boundBy: 0)) }
+        if let reps { app.type(reps, into: fields.element(boundBy: 1)) }
+        try app.closeKeyboard()
+    }
+
+    func test重さが空のまま戻ると知らせ_入力に戻って重さを入れると保存できる() throws {
+        try typeOnly(reps: "8")
+        let alert = app.alerts["重さが空のセットがあります"]
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(alert.waitToAppear(timeout: 5), "重さが空のまま「‹」を押しても知らせない")
+        alert.buttons["入力に戻る"].tap()
+        XCTAssertTrue(alert.waitToDisappear(timeout: 5))
+        XCTAssertEqual(app.textFields.matching(identifier: "重さと回数").element(boundBy: 1).value as? String, "8")
+
+        // 画面の左端と、真ん中からなぞっても、黙って戻らない
+        for x in [0.0, 0.4] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x + 0.55, dy: 0.6)))
+            if alert.waitToAppear(timeout: 2) {
+                alert.buttons["入力に戻る"].tap()
+                XCTAssertTrue(alert.waitToDisappear(timeout: 5))
+            } else {
+                XCTAssertNotEqual(x, 0, "左端からなぞっても知らせない")
+            }
+            XCTAssertTrue(app.buttons["セットを追加"].isHittable, "なぞると知らせずに戻る")
+        }
+
+        app.type("0", into: app.textFields.matching(identifier: "重さと回数").element(boundBy: 0))
+        try app.closeKeyboard()
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["0 / 0.0 / 0.0"].waitToAppear(timeout: 5), "重さに 0 を入れて閉じた記録が履歴に無い")
+    }
+
+    func test回数が空のまま戻ると知らせ_保存せずに閉じられる() throws {
+        try typeOnly(weight: "20")
+        app.buttons["BackButton"].firstMatch.tap()
+        let alert = app.alerts["回数が空のセットがあります"]
+        XCTAssertTrue(alert.waitToAppear(timeout: 5), "回数が空のまま「‹」を押しても知らせない")
+        alert.buttons["保存せずに閉じる"].tap()
+        XCTAssertTrue(app.staticTexts["記録がありません"].waitToAppear(timeout: 5))
+    }
+
     func test規定の桁数を打ち切ると次の欄へ移り_残りの桁の上を押してもキーボードを閉じない() throws {
         app.launchEmpty(exercises: [("ベンチプレス", "chest:fixedDigits")])
         app.card("ベンチプレス").tap()

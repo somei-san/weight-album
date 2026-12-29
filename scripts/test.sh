@@ -9,9 +9,17 @@
 #
 #   scripts/test.sh --record SnapshotTests/testRecord 選んだ見た目の回帰テストで、違いの出た画像を撮り直す
 #                                                     （撮り直した回のテストは落ちる）
+#   scripts/test.sh --simulator <UDID> …              専用のシミュレーターの代わりに、起動済みのこの 1 台で回す
+#                                                     （専用の 1 台がほかの作業で使用中のとき。--record より先に書く）
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+udid=
+if [ "${1:-}" = "--simulator" ]; then
+  udid=${2:?--simulator には UDID を付ける}
+  shift 2
+fi
 
 if [ "${1:-}" = "--record" ]; then
   shift
@@ -29,7 +37,7 @@ fi
 for name in "$@"; do
   case "$name" in
     -*)
-      echo "知らないオプション: ${name}（--record は最初に書く）" >&2
+      echo "知らないオプション: ${name}（--simulator、--record の順で最初に書く）" >&2
       exit 1
       ;;
     WeightAlbumTests* | WeightAlbumUITests*) tests+=("-only-testing:$name") ;;
@@ -41,7 +49,9 @@ done
 # Clock が Swift 標準の同じ名前の型と取り違えられて、ビルドが落ちたことがある。毎回 project.yml から作り直す
 xcodegen generate --quiet
 
-udid=$(scripts/vrt-simulator.sh)
+if [ -z "$udid" ]; then
+  udid=$(scripts/vrt-simulator.sh)
+fi
 
 # Mac の負荷が高いときに UI テストが落ちることがあったので、並べて回さず、1 台で順に回す
 xcodebuild test \

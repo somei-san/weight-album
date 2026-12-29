@@ -1,5 +1,6 @@
 import Foundation
 import StoreKit
+import UIKit
 
 /// App Store で Pro を買う。Xcode からシミュレーターで動かすと、App Store の代わりに
 /// StoreKit/WeightAlbum.storekit の商品が出て、お金を払わずに購入を試せる
@@ -30,7 +31,11 @@ final class AppStoreProStore: ProStore {
 
     func purchase() async throws -> ProPurchaseResult {
         guard let product = try await loadProduct() else { throw Failure.productUnavailable }
-        switch try await product.purchase() {
+        // iOS 27 では、確認の画面を出す場所を渡さないと、購入がいつまでも終わらない（flutter/flutter#194373）
+        let scenes = UIApplication.shared.connectedScenes
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let purchased = if let scene { try await product.purchase(confirmIn: scene) } else { try await product.purchase() }
+        switch purchased {
         case .success(let result):
             // 署名を確かめられない購入は、買ったことにしない
             let transaction = try result.payloadValue

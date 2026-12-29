@@ -31,7 +31,8 @@ struct ProView: View {
         .navigationTitle("WeightAlbum Pro")
         .navigationBarTitleDisplayMode(.inline)
         .task { await pro.loadPrice() }
-        .sheet(item: $explained) { ProFeatureView(feature: $0) }
+        // 閉じてすぐ別の行を開くと、前の絵の「動き終わった」状態が残って動かないので、行ごとに作り直す
+        .sheet(item: $explained) { ProFeatureView(feature: $0).id($0) }
     }
 
     private func row(_ feature: ProFeature) -> some View {

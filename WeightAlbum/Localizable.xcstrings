@@ -1609,19 +1609,19 @@
         }
       }
     },
-    "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ,プランク" : {
+    "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bench,Squat,Deadlift,Pull-Up,Press,Row,Curl,Dip,Leg Curl,Crunch,Fly,Lunge,Shrug,Calf,Plank"
+            "value" : "Bench,Squat,Deadlift,Pull-Up,Press,Row,Curl,Dip,Leg Curl,Crunch,Fly,Lunge,Shrug,Calf"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ,プランク"
+            "value" : "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ"
           }
         }
       }
@@ -3256,6 +3256,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "種目の履歴の表示項目"
+          }
+        }
+      }
+    },
+    "無制限" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無制限"
           }
         }
       }

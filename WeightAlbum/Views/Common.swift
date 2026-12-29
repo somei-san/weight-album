@@ -52,7 +52,7 @@ extension View {
     }
 }
 
-private let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
 
 /// 画面の移動先
 enum Route: Hashable {

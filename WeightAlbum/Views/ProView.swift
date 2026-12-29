@@ -4,25 +4,16 @@ import SwiftUI
 struct ProView: View {
     @Environment(ProModel.self) private var pro
 
-    private static let features: [(name: String, detail: String)] = [
-        (String(localized: "種目の数を無制限に"), String(localized: "無料では 10 種目まで")),
-        (String(localized: "6 か月・1 年・全期間のグラフ"), String(localized: "長い目で見た伸びがわかる")),
-        (String(localized: "移動平均と代表線"), String(localized: "調子の波をならして、伸びているかを見る")),
-        (String(localized: "記録の共有"), String(localized: "AI に相談するときに便利")),
-    ]
+    /// 説明を出しているもの
+    @State private var explained: ProFeature?
 
     var body: some View {
         Form {
             Group {
                 Section("Pro でできること") {
-                    ForEach(Self.features, id: \.name) { feature in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(feature.name)
-                            Text(feature.detail)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
+                    ForEach(ProFeature.allCases) { feature in
+                        Button { explained = feature } label: { row(feature) }
+                            .accessibilityHint("説明を開く")
                     }
                 }
                 if pro.isPro {
@@ -40,6 +31,25 @@ struct ProView: View {
         .navigationTitle("WeightAlbum Pro")
         .navigationBarTitleDisplayMode(.inline)
         .task { await pro.loadPrice() }
+        .sheet(item: $explained) { ProFeatureView(feature: $0) }
+    }
+
+    private func row(_ feature: ProFeature) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(feature.name)
+                    .foregroundStyle(Color.primary)
+                Text(feature.benefit)
+                    .font(.footnote)
+                    .foregroundStyle(Color.secondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color(.tertiaryLabel))
+                .accessibilityHidden(true)
+        }
+        .contentShape(.rect)
     }
 
     @ViewBuilder private var purchase: some View {

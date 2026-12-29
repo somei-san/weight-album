@@ -24,6 +24,15 @@ enum ExerciseSearch {
         matches(query, keys: keys(for: name))
     }
 
+    /// query が部位の名前か読みに当たるか（「足」「あし」「ashi」で足）。空の query は当たらない。
+    /// 名前と違い、間を空けた一致では当てない。「あ」と打ち始めただけで、足の種目が全部残るため。
+    /// 3 文字以上なら途中まででも当てる（「leg」で Legs）
+    static func matches(_ query: String, partKeys: [String]) -> Bool {
+        queryVariants(query).contains { q in
+            partKeys.contains { $0 == q || (q.count >= 3 && $0.hasPrefix(q)) }
+        }
+    }
+
     /// 打った文字を、そのままと、ローマ字をかなに直したものの 2 通りで比べる
     private static func queryVariants(_ query: String) -> [String] {
         let plain = normalize(query)

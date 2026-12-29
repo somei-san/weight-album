@@ -81,8 +81,8 @@ struct MetricsTests {
         #expect(Format.shortDate(date, timeZone: tokyo, now: newYear) == "2026/12/9(水)")
     }
 
-    @Test func 種目の履歴の表示項目の初期値はボリュームと推定1RMと最大重量() {
-        #expect(HistoryColumn.decode(HistoryColumn.initialRaw) == [.volume, .estimated1RM, .maxWeight])
+    @Test func 種目の履歴の表示項目の初期値はボリュームと推定1RMとトップセット() {
+        #expect(HistoryColumn.decode(HistoryColumn.initialRaw) == [.volume, .estimated1RM, .topSet])
     }
 
     @Test func 表示項目は項目の並び順で保存し_知らない項目は読み飛ばす() {

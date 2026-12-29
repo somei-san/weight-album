@@ -633,7 +633,7 @@ class SnapshotTests: XCTestCase {
         guard picker.waitToDisappear(timeout: 5) else { return XCTFail("完了で日付のシートが閉じない") }
 
         back()
-        // ボリューム・推定 1RM・最大重量の行
+        // ボリューム・推定 1RM・トップセットの行
         let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1500 ")).firstMatch
         guard summary.waitToAppear(timeout: 5) else { return XCTFail("種目の履歴に記録が出ない") }
         summary.tap()

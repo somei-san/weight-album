@@ -27,6 +27,8 @@ struct HomeView: View {
     /// 経過日数の基準。日をまたいでアプリに戻ったときに数え直すため、状態で持つ
     @State private var today = LocalDay.today()
     @State private var cards: [ExerciseCard] = []
+    /// 種目を一度でも読み終えたか。読み終える前は、種目が無いのか、まだ読んでいないのかが分からない
+    @State private var isLoaded = false
     @State private var path: [Route] = []
     @State private var isAdding = false
     @State private var isShowingSettings = false
@@ -85,7 +87,8 @@ struct HomeView: View {
             // 始めたときと離したときは、入る位置が変わったのではないので振動しない
             .sensoryFeedback(.selection, trigger: reorder?.target) { old, new in old != nil && new != nil }
             .overlay {
-                if cards.isEmpty {
+                // 開いた直後に、種目が消えたように見えないよう、読み終えるまでは出さない
+                if isLoaded && cards.isEmpty {
                     ContentUnavailableView("種目がありません", systemImage: "dumbbell", description: Text("右上の「＋」で種目を追加します"))
                 }
             }
@@ -126,8 +129,10 @@ struct HomeView: View {
                     HistoryView(exerciseId: exerciseId, path: $path)
                 case .record(let recordId):
                     RecordView(target: .existing(recordId: recordId))
+                        .dynamicTypeSize(...RecordView.maxTextSize)
                 case .newRecord(let exerciseId, _):
                     RecordView(target: .new(exerciseId: exerciseId))
+                        .dynamicTypeSize(...RecordView.maxTextSize)
                 case .analysis(let exerciseId):
                     AnalysisView(exerciseId: exerciseId)
                 }
@@ -181,7 +186,10 @@ struct HomeView: View {
                 for try await value in observation.values(in: database.reader) {
                     searchKeys = Dictionary(value.compactMap { card in card.id.map { ($0, ExerciseSearch.keys(for: card.exercise.name)) } },
                                             uniquingKeysWith: { first, _ in first })
-                    Motion.update(animated: !isFirst, reduceMotion: reduceMotion) { cards = value }
+                    Motion.update(animated: !isFirst, reduceMotion: reduceMotion) {
+                        cards = value
+                        isLoaded = true
+                    }
                     isFirst = false
                 }
             } catch {
@@ -224,6 +232,9 @@ struct HomeView: View {
                 .padding(.vertical, 12)
             }
         }
+        // 部位の見方で種目が 1 つも無いと、中身の幅が 0 になる。ScrollView は中身の幅に縮むので、
+        // 重ねて出す「種目がありません」が 1 文字ずつ折り返した
+        .frame(maxWidth: .infinity)
         // 見方や並べ方を変えたら、いきなり並べ直さずに、同じカードを新しい位置へすべらせる（切り替えの Binding で動かす）。
         // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
         .id(reduceMotion ? "\(mode)-\(rule)" : "cards")

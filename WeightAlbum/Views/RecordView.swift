@@ -89,6 +89,10 @@ struct RecordView: View {
 
     let target: Target
 
+    /// この画面の文字の大きさの上限。これより大きいと、「102.5 kg × 10 回」が 1 行に収まらず、数字が「…」に省かれる。
+    /// 欄の幅（ScaledMetric）にも効くよう、この画面を作る側で付ける
+    static let maxTextSize = DynamicTypeSize.accessibility2
+
     @Environment(\.appDatabase) private var database
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -97,6 +101,7 @@ struct RecordView: View {
     @AppStorage(SettingsKey.setTrailing) private var setTrailing = SetTrailing.initial
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var model = RecordModel()
     @State private var isChoosingDate = false
     @Environment(OpenedFile.self) private var openedFile: OpenedFile?
@@ -441,7 +446,7 @@ struct RecordView: View {
 
     /// 予定の行。次に打つ行より下の空の行で、薄く出して打てなくする。押すと次に打つ行に入る
     private func plannedRow(_ i: Int) -> some View {
-        HStack {
+        rowLayout {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(i + 1)")
                     .font(.body.weight(.light))
@@ -457,14 +462,16 @@ struct RecordView: View {
                 Text("–").font(.title2).frame(minWidth: repsWidth, alignment: .trailing)
                 Text("回").font(.caption)
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 0) {
+            .fixedSize()
+            if !isStacked { Spacer() }
+            trailingLayout {
                 if intensity != .none {
                     HStack(spacing: 2) {
                         Text(intensity.label).font(.caption)
                         Text("–").font(.subheadline).frame(width: intensityWidth)
                     }
                 }
+                if isStacked { Spacer() }
                 if let text = setTrailing.text(weight: nil, reps: nil) {
                     Text(text).font(.caption2)
                 }
@@ -520,9 +527,22 @@ struct RecordView: View {
         .listRowSeparator(.hidden)
     }
 
+    /// 重さ × 回数の下に、添えるものを回すか。アクセシビリティの文字の大きさでは、横に並べると 1 行に収まらない
+    private var isStacked: Bool { textSize.isAccessibilitySize }
+
+    /// セットの行の並べ方。並べ方を変えても打っている欄を保つよう、HStack と VStack を if で分けずに AnyLayout で切り替える
+    private var rowLayout: AnyLayout {
+        isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout())
+    }
+
+    /// 添えるもの（強度と、設定で選んだ値）の並べ方。下に回したときは、1 行を左右に使う
+    private var trailingLayout: AnyLayout {
+        isStacked ? AnyLayout(HStackLayout(alignment: .firstTextBaseline)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+    }
+
     /// 左に打つもの（重さ × 回数）、右に添えるもの（RPE か RIR と、設定で選んだ値（推定 1RM かボリューム））を置く
     private func editRow(_ i: Int, _ row: SetRow) -> some View {
-        HStack {
+        rowLayout {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 setNumber(i + 1)
                 numberField(.weight(row.id), binding(row.id, \.weight), keyboard: .decimalPad, width: weightWidth,
@@ -544,8 +564,10 @@ struct RecordView: View {
                     }
                 unit(String(localized: "回"))
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 0) {
+            // 縮められるままだと、大きい文字で、回数が「…」に省かれ、「kg」が 2 行に割れた
+            .fixedSize()
+            if !isStacked { Spacer() }
+            trailingLayout {
                 if intensity != .none {
                     let (keyPath, filter) = intensity == .rpe
                         ? (\SetRow.rpe, NumberInput.rpe) : (\SetRow.rir, NumberInput.rir)
@@ -557,6 +579,7 @@ struct RecordView: View {
                             .onChange(of: row[keyPath: keyPath]) { model.removeDisallowed(row.id, keyPath, filter: filter) }
                     }
                 }
+                if isStacked { Spacer() }
                 if let text = setTrailing.text(weight: row.weightValue, reps: row.repsValue) {
                     Text(text)
                         .font(.caption2)
@@ -570,7 +593,9 @@ struct RecordView: View {
 
     /// 重さ × 回数の後ろに RPE か RIR を続け、設定で選んだ値（推定 1RM かボリューム）を右端に添える
     private func viewRow(_ number: Int, _ set: WorkoutSet) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
+        return layout {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 setNumber(number)
                 Text(Format.weight(set.weight))
@@ -602,7 +627,7 @@ struct RecordView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     if let intensityValue {
-                        intensityLabel(intensityValue).padding(.leading, intensityGap)
+                        intensityLabel(intensityValue).padding(.leading, isStacked ? 0 : intensityGap)
                     }
                     Spacer(minLength: 8)
                     trailing

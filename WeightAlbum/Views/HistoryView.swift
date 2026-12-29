@@ -10,6 +10,8 @@ struct HistoryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var exercise: Exercise?
     @State private var summaries: [RecordSummary] = []
+    /// 記録を一度でも読み終えたか。読み終える前は、記録が無いのか、まだ読んでいないのかが分からない
+    @State private var isLoaded = false
     @State private var isShowingSettings = false
     @Environment(OpenedFile.self) private var openedFile: OpenedFile?
     @AppStorage(SettingsKey.historyColumns) private var columnsRaw = HistoryColumn.initialRaw
@@ -65,7 +67,8 @@ struct HistoryView: View {
         .themedList()
         .themedBackButton()
         .overlay {
-            if summaries.isEmpty {
+            // 開いた直後に、記録が消えたように見えないよう、読み終えるまでは出さない
+            if isLoaded && summaries.isEmpty {
                 ContentUnavailableView("記録がありません", systemImage: "list.bullet", description: Text("右上の「＋」で記録を始めます"))
             }
         }
@@ -106,7 +109,10 @@ struct HistoryView: View {
             do {
                 for try await (exercise, summaries) in observation.values(in: database.reader) {
                     self.exercise = exercise
-                    Motion.update(animated: !isFirst, reduceMotion: reduceMotion) { self.summaries = summaries }
+                    Motion.update(animated: !isFirst, reduceMotion: reduceMotion) {
+                        self.summaries = summaries
+                        isLoaded = true
+                    }
                     isFirst = false
                 }
             } catch {

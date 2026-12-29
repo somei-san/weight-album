@@ -32,6 +32,19 @@ struct ExerciseSearchTests {
         #expect(!ExerciseSearch.matches(query, name: name))
     }
 
+    @Test(arguments: [
+        ("足", "足"), ("あし", "足"), ("ashi", "足"), ("うで", "腕"), ("背中", "背中"), ("せなか", "背中"),
+        ("legs", "Legs"), ("leg", "Legs"),
+    ])
+    func 部位の名前でも当たる(query: String, part: String) {
+        #expect(ExerciseSearch.matches(query, partKeys: ExerciseSearch.keys(for: part)))
+    }
+
+    @Test(arguments: [("あ", "足"), ("せ", "背中"), ("胸", "足"), ("", "足"), ("le", "Legs")])
+    func 部位の名前の一部や違う部位では当たらない(query: String, part: String) {
+        #expect(!ExerciseSearch.matches(query, partKeys: ExerciseSearch.keys(for: part)))
+    }
+
     @Test func 空や空白だけの検索はすべてに当たる() {
         #expect(ExerciseSearch.matches("", name: "ベンチプレス"))
         #expect(ExerciseSearch.matches("  ", name: "懸垂"))

@@ -50,6 +50,9 @@ struct HomeView: View {
     /// 種目ごとの、検索で比べる先（名前と読み）。打つたびに読みを作り直さないよう、種目を読んだときに作る
     @State private var searchKeys: [Int64: [String]] = [:]
 
+    /// 部位ごとの、検索で比べる先（名前と読み）。打つたびに読みを作り直さないよう、一度だけ作る
+    private static let partKeys = Dictionary(uniqueKeysWithValues: Part.allCases.map { ($0, ExerciseSearch.keys(for: $0.label)) })
+
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
@@ -268,6 +271,7 @@ struct HomeView: View {
 
     private func matchesQuery(_ card: ExerciseCard) -> Bool {
         guard showsSearch, !query.isEmpty else { return true }
+        if ExerciseSearch.matches(query, partKeys: Self.partKeys[card.exercise.part] ?? []) { return true }
         guard let id = card.id, let keys = searchKeys[id] else {
             return ExerciseSearch.matches(query, name: card.exercise.name)
         }

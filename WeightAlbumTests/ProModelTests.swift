@@ -149,4 +149,12 @@ struct ProModelTests {
         await model.loadPrice()
         #expect(model.isPriceUnavailable)
     }
+
+    @Test func 無料で足せる種目は10まで_Proなら制限しない() {
+        #expect(ProFeature.canAddExercise(count: 9, isPro: false))
+        #expect(!ProFeature.canAddExercise(count: 10, isPro: false))
+        // CSV の読み込みで超えていることもある
+        #expect(!ProFeature.canAddExercise(count: 30, isPro: false))
+        #expect(ProFeature.canAddExercise(count: 30, isPro: true))
+    }
 }

@@ -27,6 +27,11 @@ struct AnalysisView: View {
     enum Range: Int, CaseIterable {
         case month1 = 1, month3 = 3, month6 = 6, year1 = 12, all = 0
 
+        static let proOnly: Set<Self> = [.month6, .year1, .all]
+
+        /// 実際に出す期間。前に Pro の期間を選んでいても、Pro でなければ初期値の 3 か月にする
+        func available(isPro: Bool) -> Self { isPro || !Self.proOnly.contains(self) ? self : .month3 }
+
         var label: String {
             switch self {
             case .month1: String(localized: "1 か月")
@@ -40,6 +45,11 @@ struct AnalysisView: View {
 
     enum Display: String, CaseIterable {
         case raw, movingAverage, trend
+
+        static let proOnly: Set<Self> = [.movingAverage, .trend]
+
+        /// 実際に出す表示。前に Pro の表示を選んでいても、Pro でなければ「記録ごと」にする
+        func available(isPro: Bool) -> Self { isPro || !Self.proOnly.contains(self) ? self : .raw }
 
         var label: String {
             switch self {
@@ -66,14 +76,35 @@ struct AnalysisView: View {
     @Environment(\.appDatabase) private var database
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ProModel.self) private var pro
+    @Environment(OpenedFile.self) private var openedFile: OpenedFile?
     @State private var exercise: Exercise?
     /// 古い順
     @State private var summaries: [RecordSummary] = []
     // 前回グラフで選んだものを覚えておき、次に開いたときもそのまま出す（全種目で共通）
     @AppStorage(SettingsKey.analysisMetric) private var metric = Metric.estimated1RM
-    @AppStorage(SettingsKey.analysisRange) private var range = Range.month3
-    @AppStorage(SettingsKey.analysisDisplay) private var display = Display.raw
+    @AppStorage(SettingsKey.analysisRange) private var savedRange = Range.month3
+    @AppStorage(SettingsKey.analysisDisplay) private var savedDisplay = Display.raw
     @State private var selectedDate: Date?
+    /// 説明を出している、Pro の機能
+    @State private var offered: ProFeature?
+
+    // Pro でなくなっても、選んだものは消さずに残す。また Pro になれば、前に選んだとおりに出す
+    private var range: Range { savedRange.available(isPro: pro.isPro) }
+    private var display: Display { savedDisplay.available(isPro: pro.isPro) }
+
+    /// 無料の人が Pro の期間や表示を押したら、切り替えずに説明を出す
+    private var rangeChoice: Binding<Range> {
+        Binding { range } set: { new in
+            if new.available(isPro: pro.isPro) == new { savedRange = new } else { offered = .longRange }
+        }
+    }
+
+    private var displayChoice: Binding<Display> {
+        Binding { display } set: { new in
+            if new.available(isPro: pro.isPro) == new { savedDisplay = new } else { offered = .smoothing }
+        }
+    }
 
     var body: some View {
         List {
@@ -81,8 +112,10 @@ struct AnalysisView: View {
                 // 切り替えたら、グラフの線をいきなり描き直さずに、今の形から新しい形へ動かす
                 VStack(spacing: 8) {
                     SegmentedChoice(title: "指標", selection: $metric.animation(motion), options: Metric.allCases.map { ($0, $0.label) })
-                    SegmentedChoice(title: "期間", selection: $range.animation(motion), options: Range.allCases.map { ($0, $0.label) })
-                    SegmentedChoice(title: "表示", selection: $display.animation(motion), options: Display.allCases.map { ($0, $0.label) })
+                    SegmentedChoice(title: "期間", selection: rangeChoice.animation(motion), options: Range.allCases.map { ($0, $0.label) },
+                                    locked: pro.isPro ? [] : Range.proOnly)
+                    SegmentedChoice(title: "表示", selection: displayChoice.animation(motion), options: Display.allCases.map { ($0, $0.label) },
+                                    locked: pro.isPro ? [] : Display.proOnly)
                 }
                 chart
                     .frame(height: 220)
@@ -107,6 +140,11 @@ struct AnalysisView: View {
         .themedBackButton()
         .navigationTitle(exercise?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .proOffer($offered)
+        // ほかのアプリから CSV を渡されたら、ホームが読み込みのシートを出せるように閉じる
+        .onChange(of: openedFile?.url) { _, url in
+            if url != nil { offered = nil }
+        }
         .task {
             let exerciseId = exerciseId
             let observation = ValueObservation.tracking { db in

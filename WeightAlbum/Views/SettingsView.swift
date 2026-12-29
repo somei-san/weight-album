@@ -83,6 +83,9 @@ struct AppSettingsForm: View {
     @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
     @AppStorage(SettingsKey.setTrailing) private var setTrailing = SetTrailing.initial
 
+    /// 説明を出している、Pro の機能
+    @State private var offered: ProFeature?
+
     private var columns: Set<HistoryColumn> { HistoryColumn.decode(columnsRaw) }
 
     var body: some View {
@@ -144,13 +147,25 @@ struct AppSettingsForm: View {
                 }
                 Section("データ") {
                     // AI のアプリに渡す文章。CSV の書き出しとは別に置く（#131）
-                    Button("記録を共有") {
+                    Button {
+                        guard pro.isPro else {
+                            offered = .sharing
+                            return
+                        }
                         let share = RecordShare.all(database)
                         Task {
                             do {
                                 FileShare.present(try await share.makeFile())
                             } catch {
                                 print("記録を共有できない: \(error)")
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("記録を共有")
+                            if !pro.isPro {
+                                Spacer(minLength: 0)
+                                ProLock().font(.footnote)
                             }
                         }
                     }
@@ -174,6 +189,7 @@ struct AppSettingsForm: View {
             .themedFormRow()
         }
         .themedForm()
+        .proOffer($offered)
     }
 
     private func binding(_ column: HistoryColumn) -> Binding<Bool> {

@@ -384,6 +384,60 @@ class SnapshotTests: XCTestCase {
         snapshot("3-owned")
     }
 
+    /// 無料のときに Pro の機能を押すと説明が出て、買うと使えるようになることを、1 回の起動で続けて確かめる
+    func testFreeLimits() {
+        launch(exercises: (1...10).map { ("種目\($0)", "chest") })
+        guard app.card("種目10").waitToAppear(timeout: 5) else { return XCTFail("種目のカードが出ない") }
+        app.buttons["種目を追加"].tap()
+        guard closeOffer(snapshotAs: "1-exercise-limit") else { return }
+
+        app.card("種目10").press(forDuration: 1.5)
+        guard button("記録を共有").waitToAppear(timeout: 5) else { return XCTFail("長押しのメニューが出ない") }
+        button("記録を共有").tap()
+        guard closeOffer() else { return }
+
+        app.card("種目10").tap()
+        guard button("この種目の分析").waitToAppear(timeout: 5) else { return XCTFail("種目の履歴が開かない") }
+        button("この種目の分析").tap()
+        guard app.buttons["1 年"].waitToAppear(timeout: 5) else { return XCTFail("分析が開かない") }
+        app.buttons["1 年"].tap()
+        guard closeOffer() else { return }
+        XCTAssertTrue(app.buttons["3 か月"].isSelected, "無料なのに期間が切り替わる")
+
+        app.buttons["代表線"].tap()
+        let more = app.buttons["WeightAlbum Pro を見る"]
+        guard more.waitToAppear(timeout: 5) else { return XCTFail("説明が出ない") }
+        more.tap()
+        let buy = app.buttons["¥980 で購入"]
+        guard buy.waitToAppear(timeout: 5) else { return XCTFail("Pro の画面へ進まない") }
+        snapshot("2-pro-from-offer")
+        buy.tap()
+        XCTAssertTrue(app.staticTexts["Pro を使えます"].waitToAppear(timeout: 5), "買っても Pro にならない")
+        app.buttons["閉じる"].tap()
+        guard app.buttons["閉じる"].waitToDisappear(timeout: 5) else { return XCTFail("Pro の画面が閉じない") }
+        XCTAssertTrue(app.buttons["記録ごと"].isSelected, "説明を閉じた後の表示が「記録ごと」でない")
+        app.buttons["代表線"].tap()
+        XCTAssertTrue(app.buttons["代表線"].waitToBeSelected(timeout: 5), "買った後も代表線を選べない")
+        XCTAssertFalse(more.exists, "買った後も説明が出る")
+        snapshot("3-analysis-owned")
+    }
+
+    /// Pro の説明が出たことを確かめて閉じる
+    private func closeOffer(snapshotAs name: String? = nil, line: UInt = #line) -> Bool {
+        guard app.buttons["WeightAlbum Pro を見る"].waitToAppear(timeout: 5) else {
+            XCTFail("Pro の説明が出ない", line: line)
+            return false
+        }
+        if let name { snapshot(name, testName: "testFreeLimits()", line: line) }
+        let close = app.buttons["説明を閉じる"]
+        close.tap()
+        guard close.waitToDisappear(timeout: 5) else {
+            XCTFail("Pro の説明が閉じない", line: line)
+            return false
+        }
+        return true
+    }
+
     /// 外観「ホワイトアルバム」（#175）のホーム・記録・種目の履歴・設定を、1 回の起動で続けて撮る。
     /// 端末がダークでも明るい画面のままなので、ライト・標準でだけ撮る
     func testWhiteAlbum() throws {

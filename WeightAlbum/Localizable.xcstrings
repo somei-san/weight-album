@@ -597,6 +597,23 @@
         }
       }
     },
+    "Pro が必要" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro が必要"
+          }
+        }
+      }
+    },
     "Pro でできること" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -678,6 +695,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WeightAlbum Pro"
+          }
+        }
+      }
+    },
+    "WeightAlbum Pro を見る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See WeightAlbum Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeightAlbum Pro を見る"
           }
         }
       }

@@ -34,6 +34,14 @@ enum ProFeature: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 無料で登録できる種目の数。非表示の種目も数える
+    static let freeExerciseLimit = 10
+
+    /// 種目を足せるか。止めるのは画面からの追加だけで、CSV の読み込みでは超えても全部入れる
+    static func canAddExercise(count: Int, isPro: Bool) -> Bool {
+        isPro || count < freeExerciseLimit
+    }
+
     /// 絵が動き終わるまでの秒数
     var duration: TimeInterval {
         switch self {
@@ -48,8 +56,11 @@ enum ProFeature: String, CaseIterable, Identifiable {
 /// Pro でできることの説明のシート
 struct ProFeatureView: View {
     let feature: ProFeature
+    /// Pro の画面へ進むボタンを出すか。Pro の画面から開いたときは、戻れば買えるので出さない
+    var offersPro = false
 
     @Environment(\.dismiss) private var dismiss
+    @State private var isShowingPro = false
     @State private var contentHeight: CGFloat = 340
 
     /// シートの高さのうち、「×」の並ぶ上のバーの分
@@ -65,6 +76,13 @@ struct ProFeatureView: View {
                     ProFeaturePicture(feature: feature)
                     Text(feature.explanation)
                         .font(.subheadline)
+                    if offersPro {
+                        Button { isShowingPro = true } label: {
+                            Text("WeightAlbum Pro を見る")
+                                .frame(maxWidth: .infinity, minHeight: 32)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
@@ -79,8 +97,30 @@ struct ProFeatureView: View {
                     Button("説明を閉じる", systemImage: "xmark") { dismiss() }
                 }
             }
+            .navigationDestination(isPresented: $isShowingPro) {
+                ProView()
+                    .toolbar {
+                        ConfirmToolbarItem("閉じる") { dismiss() }
+                    }
+            }
         }
-        .presentationDetents([.height(contentHeight + Self.barHeight)])
+        .presentationDetents([isShowingPro ? .large : .height(contentHeight + Self.barHeight)])
+    }
+}
+
+extension View {
+    /// 無料の人が Pro の機能を押したときに、その説明と、Pro の画面へ進むボタンを出す
+    func proOffer(_ feature: Binding<ProFeature?>) -> some View {
+        sheet(item: feature) { ProFeatureView(feature: $0, offersPro: true).id($0) }
+    }
+}
+
+/// Pro の機能に付ける、控えめな鍵の印
+struct ProLock: View {
+    var body: some View {
+        Image(systemName: "lock.fill")
+            .foregroundStyle(Color(.tertiaryLabel))
+            .accessibilityLabel("Pro が必要")
     }
 }
 

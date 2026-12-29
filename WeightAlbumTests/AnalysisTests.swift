@@ -60,6 +60,13 @@ struct AnalysisTests {
         #expect(values(AnalysisView.points(s, metric: .maxWeight, range: .month1, display: .movingAverage, today: today)) == [20])
     }
 
+    @Test func Proでなければ3か月までの期間と記録ごとの表示だけを出す() {
+        #expect(AnalysisView.Range.allCases.map { $0.available(isPro: false) } == [.month1, .month3, .month3, .month3, .month3])
+        #expect(AnalysisView.Display.allCases.map { $0.available(isPro: false) } == [.raw, .raw, .raw])
+        #expect(AnalysisView.Range.allCases.map { $0.available(isPro: true) } == AnalysisView.Range.allCases)
+        #expect(AnalysisView.Display.allCases.map { $0.available(isPro: true) } == AnalysisView.Display.allCases)
+    }
+
     @Test func 期間に記録が無ければ点は無い() throws {
         let s = try summaries([("2025-01-01", 100)])
         #expect(AnalysisView.points(s, metric: .maxWeight, range: .year1, display: .raw, today: today).isEmpty)

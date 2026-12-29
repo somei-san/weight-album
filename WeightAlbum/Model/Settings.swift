@@ -156,7 +156,8 @@ enum HistoryColumn: String, CaseIterable, Sendable {
         }
     }
 
-    static let defaults: Set<HistoryColumn> = [.volume, .estimated1RM, .maxWeight]
+    /// トップセットは最大重量と回数の両方が分かる。最大重量だけだと、前回何回やったかを見るのに記録を開くことになる
+    static let defaults: Set<HistoryColumn> = [.volume, .estimated1RM, .topSet]
     static let initialRaw = encode(defaults)
 
     /// UserDefaults に保存する形("volume,maxWeight")との変換

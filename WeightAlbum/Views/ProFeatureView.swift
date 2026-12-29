@@ -34,6 +34,22 @@ enum ProFeature: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 無料の人が押したときの見出し。押した流れで急に出るので、benefit だけだと何の話か伝わらない。
+    /// Pro を買うとどうなるかを、一文で言い切る
+    var offer: String {
+        switch self {
+        case .exercises: String(localized: "Pro を購入すると、10 種目を超えて追加できるようになります")
+        case .longRange: String(localized: "Pro を購入すると、6 か月・1 年・全期間のグラフを見られるようになります")
+        case .smoothing: String(localized: "Pro を購入すると、移動平均と代表線を見られるようになります")
+        case .sharing: String(localized: "Pro を購入すると、記録を共有できるようになります")
+        }
+    }
+
+    /// 無料の人が押したときの、絵の下の文。種目の数は、見出しと同じことを繰り返さないよう、今ある種目がどうなるかを伝える
+    var offerExplanation: String {
+        self == .exercises ? String(localized: "無料では 10 種目までです。今ある種目の記録は、そのまま続けられます。") : explanation
+    }
+
     /// 無料で登録できる種目の数。非表示の種目も数える
     static let freeExerciseLimit = 10
 
@@ -56,7 +72,7 @@ enum ProFeature: String, CaseIterable, Identifiable {
 /// Pro でできることの説明のシート
 struct ProFeatureView: View {
     let feature: ProFeature
-    /// Pro の画面へ進むボタンを出すか。Pro の画面から開いたときは、戻れば買えるので出さない
+    /// 無料の人が押したときの見出しにし、Pro の画面へ進むボタンを出すか。Pro の画面から開いたときは、戻れば買えるので出さない
     var offersPro = false
 
     @Environment(\.dismiss) private var dismiss
@@ -70,11 +86,11 @@ struct ProFeatureView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(feature.benefit)
+                    Text(offersPro ? feature.offer : feature.benefit)
                         .font(.title3.bold())
                         .accessibilityAddTraits(.isHeader)
                     ProFeaturePicture(feature: feature)
-                    Text(feature.explanation)
+                    Text(offersPro ? feature.offerExplanation : feature.explanation)
                         .font(.subheadline)
                     if offersPro {
                         Button { isShowingPro = true } label: {

@@ -95,8 +95,9 @@ StoreKit 2 で、非消耗型(一度買えばずっと使える)の商品 `weigh
   - Release(App Store と TestFlight): 買うと使える。
   - 実機の Debug: いつも使える。Mac から自分の iPhone に入れるのは Debug のビルドなので、作者は買わずに使える。
   - シミュレーターの Debug: 買うまで使えない。購入と復元を試すため。
-- お金を払わずに試す: Xcode からシミュレーターで動かすと、App Store の代わりに `StoreKit/WeightAlbum.storekit` の商品が出る。Xcode の Debug > StoreKit > Manage Transactions で、返金と承認も試せる。`scripts/test.sh` などのコマンドラインから動かしたときは、この商品は出ない。
-- テストでは `ProStore` に偽のお店を渡し、StoreKit には触れない。コマンドラインの `xcodebuild` では StoreKit のテスト用の仕組み(`SKTestSession`)が動かないという報告があるため([Apple Developer Forums](https://developer.apple.com/forums/thread/826971))。
+- お金を払わずに試す: Xcode からシミュレーターで動かすと、App Store の代わりに `StoreKit/WeightAlbum.storekit` の商品が出る。Xcode の Debug > StoreKit > Manage Transactions で、返金と承認も試せる。商品はアプリを起動する途中で Xcode がシミュレーターに渡すので、一度も Xcode から起動できていないシミュレーターでは、「App Store から値段を読み込めませんでした」になる(2026-12-29 に、▶ の起動が時間切れで失敗した後、アイコンから開いて起きた)。▶ で起動し直すと出る。
+- 購入は `purchase(confirmIn:)` に画面を渡して始める。渡さないと、iOS 27 では購入がいつまでも終わらない([flutter/flutter#194373](https://github.com/flutter/flutter/issues/194373))。
+- テストでは `ProStore` に偽のお店を渡し、StoreKit には触れない。StoreKit のテスト用の仕組み(`SKTestSession`)は、アプリが起動時に StoreKit を呼んだ後に商品を渡すと、入れた直後の 1 回目は商品が 0 件になる(2026-12-29 に iOS 27.0 と 27.2 で確認)。使うなら、テストのときは起動時の呼び出しを止める。
 
 ## 同期とバックアップ
 

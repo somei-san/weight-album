@@ -394,19 +394,20 @@ class SnapshotTests: XCTestCase {
         app.card("種目10").press(forDuration: 1.5)
         guard button("記録を共有").waitToAppear(timeout: 5) else { return XCTFail("長押しのメニューが出ない") }
         button("記録を共有").tap()
-        guard closeOffer() else { return }
+        guard closeOffer(snapshotAs: "4-sharing") else { return }
 
         app.card("種目10").tap()
         guard button("この種目の分析").waitToAppear(timeout: 5) else { return XCTFail("種目の履歴が開かない") }
         button("この種目の分析").tap()
         guard app.buttons["1 年"].waitToAppear(timeout: 5) else { return XCTFail("分析が開かない") }
         app.buttons["1 年"].tap()
-        guard closeOffer() else { return }
+        guard closeOffer(snapshotAs: "5-long-range") else { return }
         XCTAssertTrue(app.buttons["3 か月"].isSelected, "無料なのに期間が切り替わる")
 
         app.buttons["代表線"].tap()
         let more = app.buttons["WeightAlbum Pro を見る"]
         guard more.waitToAppear(timeout: 5) else { return XCTFail("説明が出ない") }
+        snapshot("6-smoothing")
         more.tap()
         let buy = app.buttons["¥980 で購入"]
         guard buy.waitToAppear(timeout: 5) else { return XCTFail("Pro の画面へ進まない") }

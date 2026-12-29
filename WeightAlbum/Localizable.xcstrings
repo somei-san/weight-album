@@ -648,6 +648,74 @@
         }
       }
     },
+    "Pro を購入すると、10 種目を超えて追加できるようになります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Pro to add more than 10 exercises"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro を購入すると、10 種目を超えて追加できるようになります"
+          }
+        }
+      }
+    },
+    "Pro を購入すると、6 か月・1 年・全期間のグラフを見られるようになります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Pro to see 6-month, 1-year, and all-time charts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro を購入すると、6 か月・1 年・全期間のグラフを見られるようになります"
+          }
+        }
+      }
+    },
+    "Pro を購入すると、移動平均と代表線を見られるようになります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Pro to see the average and trend lines"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro を購入すると、移動平均と代表線を見られるようになります"
+          }
+        }
+      }
+    },
+    "Pro を購入すると、記録を共有できるようになります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Pro to share your records"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro を購入すると、記録を共有できるようになります"
+          }
+        }
+      }
+    },
     "RIR「%@」は読めません。空か、0 以上の整数にします" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3018,6 +3086,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無料では 10 種目まで。Pro なら、数を気にせず追加できます。"
+          }
+        }
+      }
+    },
+    "無料では 10 種目までです。今ある種目の記録は、そのまま続けられます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free version is limited to 10 exercises. You can keep logging the ones you have."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料では 10 種目までです。今ある種目の記録は、そのまま続けられます。"
           }
         }
       }

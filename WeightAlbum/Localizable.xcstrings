@@ -171,6 +171,23 @@
         }
       }
     },
+    "%lld 種目" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld exercises"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 種目"
+          }
+        }
+      }
+    },
     "%lld 行目: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -342,6 +359,57 @@
         }
       }
     },
+    "10 種目を超えて追加できる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add more than 10 exercises"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 種目を超えて追加できる"
+          }
+        }
+      }
+    },
+    "10月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oct"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10月"
+          }
+        }
+      }
+    },
+    "12月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dec"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12月"
+          }
+        }
+      }
+    },
     "19:30 の形(24 時間)。種目・部位・日付・時刻が同じ行は、1 回の記録にまとめる" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -355,6 +423,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "19:30 の形(24 時間)。種目・部位・日付・時刻が同じ行は、1 回の記録にまとめる"
+          }
+        }
+      }
+    },
+    "1月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1月"
           }
         }
       }
@@ -393,6 +478,23 @@
         }
       }
     },
+    "3 か月では横ばいに見えても、1 年で見ると伸びがわかります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three months can look flat, but a full year shows how far you’ve come."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 か月では横ばいに見えても、1 年で見ると伸びがわかります。"
+          }
+        }
+      }
+    },
     "6 か月" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -427,19 +529,19 @@
         }
       }
     },
-    "AI に相談するときに便利" : {
+    "AI にトレーニングを相談できる" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handy when you ask an AI for advice"
+            "value" : "Ask an AI about your training"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI に相談するときに便利"
+            "value" : "AI にトレーニングを相談できる"
           }
         }
       }
@@ -842,6 +944,23 @@
         }
       }
     },
+    "しっかり伸びてる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real progress"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しっかり伸びてる"
+          }
+        }
+      }
+    },
     "すべて" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -855,6 +974,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべて"
+          }
+        }
+      }
+    },
+    "ちゃんと伸びてる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re improving"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ちゃんと伸びてる"
           }
         }
       }
@@ -1371,6 +1507,23 @@
         }
       }
     },
+    "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ,プランク" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bench,Squat,Deadlift,Pull-Up,Press,Row,Curl,Dip,Leg Curl,Crunch,Fly,Lunge,Shrug,Calf,Plank"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ,プランク"
+          }
+        }
+      }
+    },
     "ホワイトアルバム" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1524,6 +1677,23 @@
         }
       }
     },
+    "上がってる？下がってる？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up or down?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上がってる？下がってる？"
+          }
+        }
+      }
+    },
     "並べ替え" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1588,6 +1758,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "代表線"
+          }
+        }
+      }
+    },
+    "伸びているかが、ひと目でわかる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See at a glance if you’re improving"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伸びているかが、ひと目でわかる"
+          }
+        }
+      }
+    },
+    "余裕を残してできています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with reps to spare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "余裕を残してできています。"
           }
         }
       }
@@ -1894,6 +2098,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前回と同じ"
+          }
+        }
+      }
+    },
+    "前回は 100kg を 5 回 × 3 セット、" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last time you did 100 kg, 3 × 5,"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回は 100kg を 5 回 × 3 セット、"
           }
         }
       }
@@ -2313,6 +2534,23 @@
         }
       }
     },
+    "日ごとの調子の波をならして、伸びを 1 本の線で出します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smooths out good and bad days into one clear line."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日ごとの調子の波をならして、伸びを 1 本の線で出します。"
+          }
+        }
+      }
+    },
     "日付" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2665,6 +2903,57 @@
         }
       }
     },
+    "横ばい？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flat?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "横ばい？"
+          }
+        }
+      }
+    },
+    "次は 102.5kg で 5 回！" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try 102.5 kg × 5 next!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次は 102.5kg で 5 回！"
+          }
+        }
+      }
+    },
+    "次は何kgがいい？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What weight should I try next?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次は何kgがいい？"
+          }
+        }
+      }
+    },
     "次へ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2682,19 +2971,19 @@
         }
       }
     },
-    "無料では 10 種目まで" : {
+    "無料では 10 種目まで。Pro なら、数を気にせず追加できます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The free version holds up to 10"
+            "value" : "The free version holds up to 10. With Pro, add as many as you like."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無料では 10 種目まで"
+            "value" : "無料では 10 種目まで。Pro なら、数を気にせず追加できます。"
           }
         }
       }
@@ -2852,7 +3141,7 @@
         }
       }
     },
-    "種目の数を無制限に" : {
+    "種目の数が無制限" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2864,7 +3153,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "種目の数を無制限に"
+            "value" : "種目の数が無制限"
           }
         }
       }
@@ -3311,6 +3600,23 @@
         }
       }
     },
+    "記録をまとめて、ChatGPT や Claude などの AI のアプリに渡せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send your whole log to an AI app such as ChatGPT or Claude."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録をまとめて、ChatGPT や Claude などの AI のアプリに渡せます。"
+          }
+        }
+      }
+    },
     "記録を保存できません: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3430,6 +3736,40 @@
         }
       }
     },
+    "説明を閉じる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Details"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "説明を閉じる"
+          }
+        }
+      }
+    },
+    "説明を開く" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens details"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "説明を開く"
+          }
+        }
+      }
+    },
     "読み込む" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3477,23 +3817,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "読み込めない行があります(%lld)"
-          }
-        }
-      }
-    },
-    "調子の波をならして、伸びているかを見る" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smooth out the ups and downs to see your progress"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "調子の波をならして、伸びているかを見る"
           }
         }
       }
@@ -3719,19 +4042,19 @@
         }
       }
     },
-    "長い目で見た伸びがわかる" : {
+    "長い期間の伸びがわかる" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "See your progress over the long run"
+            "value" : "See your long-term progress"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長い目で見た伸びがわかる"
+            "value" : "長い期間の伸びがわかる"
           }
         }
       }

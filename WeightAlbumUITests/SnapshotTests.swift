@@ -354,7 +354,7 @@ class SnapshotTests: XCTestCase {
         snapshot("6-settings-app")
     }
 
-    /// Pro の画面を、買う前・復元する購入が無いとき・買った後の順に、1 回の起動で続けて撮る。
+    /// Pro の画面を、買う前・できることの説明・復元する購入が無いとき・買った後の順に、1 回の起動で続けて撮る。
     /// UI テストでは、App Store の代わりに偽のお店を使う（WeightAlbumApp の UITestingProStore）
     func testPro() {
         launch()
@@ -364,6 +364,15 @@ class SnapshotTests: XCTestCase {
         let buy = app.buttons["¥980 で購入"]
         guard buy.waitToAppear(timeout: 5) else { return XCTFail("値段の付いた購入のボタンが出ない") }
         snapshot("1-offer")
+
+        let features = [("種目の数が無制限", "4-exercises"), ("6 か月", "5-long-range"), ("移動平均と代表線", "6-smoothing"), ("記録の共有", "7-sharing")]
+        for (row, name) in features {
+            button(row).tap()
+            guard app.buttons["説明を閉じる"].waitToAppear(timeout: 5) else { return XCTFail("説明が出ない: \(row)") }
+            snapshot(name)
+            app.buttons["説明を閉じる"].tap()
+            guard app.buttons["説明を閉じる"].waitToDisappear(timeout: 5) else { return XCTFail("説明が閉じない: \(row)") }
+        }
 
         button("購入を復元").tap()
         XCTAssertTrue(app.staticTexts["この Apple Account では、Pro の購入が見つかりませんでした。"].waitToAppear(timeout: 5))
@@ -484,6 +493,11 @@ class SnapshotTests: XCTestCase {
         scrollAndTap(button("WeightAlbum Pro"))
         XCTAssertTrue(app.buttons["Restore Purchase"].waitToAppear(timeout: 5))
         snapshotEnglish("9-pro")
+
+        // 絵の中の文字が英語で一番長いもの
+        button("Share Your Log").tap()
+        guard app.buttons["Close Details"].waitToAppear(timeout: 5) else { return XCTFail("説明が出ない") }
+        snapshotEnglish("10-pro-sharing")
     }
 
     /// 英語の画面を撮り、訳し忘れた日本語が残っていないことも確かめる

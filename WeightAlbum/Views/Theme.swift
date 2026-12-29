@@ -390,9 +390,32 @@ struct SegmentedChoice<Value: Hashable>: View {
     let options: [(value: Value, label: String)]
     /// 幅いっぱいに広げるか
     var fillsWidth = true
+    /// 鍵の印を付ける選択肢。押したときにどうするかは、selection を渡す側で決める。幅いっぱいに広げるときだけ使う
+    var locked: Set<Value> = []
     @Environment(\.theme) private var theme
 
     var body: some View {
+        control.overlay { if !locked.isEmpty { locks } }
+    }
+
+    /// 選択肢はどれも同じ幅なので、同じ幅に分けた枠の右の端に鍵を重ねる。OS の部品は、文字と絵を並べて出せないため
+    private var locks: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                Color.clear.overlay(alignment: .trailing) {
+                    if locked.contains(option.value) {
+                        ProLock()
+                            .font(.system(size: 8))
+                            .padding(.trailing, 7)
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var control: some View {
         if theme.isJacket {
             HStack(spacing: 0) {
                 ForEach(options, id: \.value) { option in

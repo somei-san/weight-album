@@ -33,6 +33,9 @@ struct HomeView: View {
     @State private var showsHidden = false
     @State private var editing: Exercise?
     @State private var deleting: Exercise?
+    @Environment(ProModel.self) private var pro
+    /// 説明を出している、Pro の機能
+    @State private var offered: ProFeature?
     @Environment(OpenedFile.self) private var openedFile: OpenedFile?
     /// ほかのアプリから渡されて、読み込みのシートで読んでいる CSV
     @State private var importing: ImportingFile?
@@ -106,7 +109,14 @@ struct HomeView: View {
                 }
                 ThemedToolbarItems(placement: .topBarTrailing) {
                     Button("設定", systemImage: "gearshape") { isShowingSettings = true }
-                    Button("種目を追加", systemImage: "plus") { isAdding = true }
+                    Button("種目を追加", systemImage: "plus") {
+                        // cards には非表示の種目も入っている
+                        if ProFeature.canAddExercise(count: cards.count, isPro: pro.isPro) {
+                            isAdding = true
+                        } else {
+                            offered = .exercises
+                        }
+                    }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -125,6 +135,7 @@ struct HomeView: View {
             .sheet(isPresented: $isAdding) {
                 ExerciseFormView(exercise: Exercise(name: "", part: .chest))
             }
+            .proOffer($offered)
             .sheet(isPresented: $isShowingSettings) {
                 SettingsSheet()
             }
@@ -338,8 +349,12 @@ struct HomeView: View {
                             Button("非表示", systemImage: "eye.slash") { setHidden(exercise, true) }
                         }
                         // 使うことが少ないので、下のほうに置く
-                        Button("記録を共有", systemImage: "square.and.arrow.up") {
-                            share(RecordShare.exercise(database, exercise))
+                        Button("記録を共有", systemImage: pro.isPro ? "square.and.arrow.up" : "lock") {
+                            if pro.isPro {
+                                share(RecordShare.exercise(database, exercise))
+                            } else {
+                                offered = .sharing
+                            }
                         }
                         Button("削除", systemImage: "trash", role: .destructive) { deleting = exercise }
                     }
@@ -375,11 +390,12 @@ struct HomeView: View {
     /// 出ているシートを閉じ終えてから出す。シートが出ている間に別のシートを出そうとすると、出ないため。
     /// 種目の履歴や記録の画面にいるときは、その画面が自分のシートを閉じる(OpenedFile)
     private func openCSV(_ url: URL) {
-        let mayPresent = isAdding || isShowingSettings || editing != nil || deleting != nil || importing != nil || !path.isEmpty
+        let mayPresent = isAdding || isShowingSettings || editing != nil || deleting != nil || offered != nil || importing != nil || !path.isEmpty
         isAdding = false
         isShowingSettings = false
         editing = nil
         deleting = nil
+        offered = nil
         importing = nil
         Task {
             if mayPresent { try? await Task.sleep(for: .milliseconds(600)) }

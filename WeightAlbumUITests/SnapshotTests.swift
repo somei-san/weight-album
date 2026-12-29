@@ -26,7 +26,9 @@ class SnapshotTests: XCTestCase {
 
     /// 空のデータベースと空の設定で、撮る条件をそろえて起動する。arguments は、設定の値を起動引数で渡すときに使う。
     /// exercises の種目は、起動したときから入れておく
-    private func launch(_ arguments: [String] = [], exercises: [(name: String, part: String)] = [], isEnglish: Bool = false) {
+    private func launch(_ arguments: [String] = [], exercises: [(name: String, part: String)] = [], isEnglish: Bool = false,
+                        textSize: String? = nil) {
+        let textSize = textSize ?? (Self.isLargeText ? "UICTContentSizeCategoryXXXL" : nil)
         app.launchArguments = arguments + XCUIApplication.exerciseArguments(exercises) + [
             "-uiTesting",
             // 日付のシートのカレンダーは本当の今日に印を付けるので、テストを回す月と重ならない月の日にする
@@ -34,7 +36,7 @@ class SnapshotTests: XCTestCase {
             "-AppleLanguages", isEnglish ? "(en)" : "(ja)",
             "-AppleLocale", isEnglish ? "en_US" : "ja_JP",
             "-uiTestingDark", Self.isDark ? "YES" : "NO",
-        ] + (Self.isLargeText ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"] : [])
+        ] + (textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         // 手元と CI でタイムゾーンが違っても、同じ日付と時刻を出す
         app.launchEnvironment["TZ"] = "Asia/Tokyo"
         app.launchQuietly()
@@ -164,6 +166,12 @@ class SnapshotTests: XCTestCase {
         launch(["-home.mode", "part"], exercises: [("ベンチプレス", "chest"), ("スクワット", "leg")])
         XCTAssertTrue(app.staticTexts["胸"].waitToAppear(timeout: 5), "部位ごとの見方で開かない")
         snapshot("1-by-part")
+        app.terminate()
+
+        // 種目が無いときの文が、細く折り返さずに出る
+        launch(["-home.mode", "part"])
+        XCTAssertTrue(app.staticTexts["種目がありません"].waitToAppear(timeout: 5), "種目が無いときの文が出ない")
+        snapshot("2-empty")
     }
 
     /// 種目一覧の表示のうち、カードの大と小とリスト。表示は保存した設定として起動引数で渡す（カードの中は testHome で撮る）
@@ -259,6 +267,21 @@ class SnapshotTests: XCTestCase {
         let copied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "102.5"), object: fields.element(boundBy: 2))
         guard XCTWaiter().wait(for: [copied], timeout: 5) == .completed else { return XCTFail("「同じセットを追加」で 2 行目に 1 行目の値が入らない") }
         snapshot("8-two-sets")
+    }
+
+    /// アクセシビリティの文字の大きさで、重さと回数が省かれずに出るか。中くらいの「L」と、いちばん大きい「XXXL」で撮る。
+    /// 文字の大きさはこのテストで決めるので、ライト・標準でだけ撮る
+    func testRecordAccessibilityText() throws {
+        guard !Self.isLargeText else { throw XCTSkip("ライト・標準でだけ撮る") }
+        for (size, name) in [("AccessibilityL", "1-large"), ("AccessibilityXXXL", "2-largest")] {
+            launch(exercises: [("ベンチプレス", "chest")], textSize: "UICTContentSizeCategory\(size)")
+            app.card("ベンチプレス").tap()
+            app.buttons["新しい記録"].tap()
+            XCTAssertTrue(app.buttons["セットを追加"].waitToAppear(timeout: 5))
+            try app.addSet(weight: "102.5", reps: "10")
+            snapshot(name)
+            app.terminate()
+        }
     }
 
     /// 重さか回数の片方だけを打って閉じようとしたときの知らせ

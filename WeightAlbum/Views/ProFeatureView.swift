@@ -212,10 +212,11 @@ private struct ProFeatureDrawing {
 
     // MARK: 種目の数
 
-    /// 10 種目のカードがそろった後、11 種目めから先が足されていく
+    /// 10 種目のカードがそろった後、11 種目めから先が足されていく。
+    /// 最後のカードは「…」にし、数の代わりに「無制限」と出す。「15 種目」で終えると、Pro の上限に見えたため
     private func drawExercises(_ context: GraphicsContext) {
-        let names = String(localized: "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ,プランク")
-            .split(separator: ",").map(String.init)
+        let names = String(localized: "ベンチ,スクワット,デッド,懸垂,プレス,ローイング,カール,ディップス,レッグ,腹筋,フライ,ランジ,シュラッグ,カーフ")
+            .split(separator: ",").map(String.init) + ["…"]
         let free = 10
         let start = { (i: Int) in i < free ? Double(i) * 0.06 : 1.3 + Double(i - free) * 0.32 }
         for (i, name) in names.enumerated() {
@@ -231,7 +232,7 @@ private struct ProFeatureDrawing {
             card.draw(text(name, size: 11.5, color: primary), at: .zero)
         }
         let count = names.indices.filter { start($0) <= time }.count
-        context.draw(text(String(localized: "\(count) 種目"), size: 16, color: count > free ? theme.accent : primary),
+        context.draw(text(count == names.count ? String(localized: "無制限") : String(localized: "\(count) 種目"), size: 16, color: count > free ? theme.accent : primary),
                      at: CGPoint(x: 2, y: 201), anchor: .leading)
     }
 

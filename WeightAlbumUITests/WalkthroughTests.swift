@@ -157,7 +157,7 @@ final class WalkthroughTests: XCTestCase {
         tap(unsaved.buttons["保存せずに閉じる"], "保存せずに閉じる")
         sleep(1)
         shot("11-履歴-1件")
-        XCTAssertTrue(app.staticTexts["1025 / 115.3 / 102.5"].exists, "履歴のボリュームが整数で出ていない")
+        XCTAssertTrue(app.staticTexts["1025 / 115.3 / 102.5×5"].exists, "履歴のボリュームが整数で出ていない")
 
         tap(button("この種目の分析"), "分析")
         shot("12-分析")

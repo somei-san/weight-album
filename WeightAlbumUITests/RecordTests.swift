@@ -67,7 +67,7 @@ final class RecordTests: XCTestCase {
         // 変えるとすぐに効くので、保存せずに閉じる
         app.buttons["閉じる"].tap()
 
-        let summary = app.staticTexts["160 / 24.8 / 20.0"]
+        let summary = app.staticTexts["160 / 24.8 / 20×8"]
         XCTAssertTrue(summary.waitToAppear(timeout: 5))
         summary.tap()
         XCTAssertTrue(app.buttons["同じセットを追加"].waitToAppear(timeout: 5))
@@ -85,7 +85,7 @@ final class RecordTests: XCTestCase {
         app.buttons["完了"].tap()
 
         app.buttons["BackButton"].firstMatch.tap()
-        let summary = app.staticTexts["160 / 24.8 / 20.0"]
+        let summary = app.staticTexts["160 / 24.8 / 20×8"]
         XCTAssertTrue(summary.waitToAppear(timeout: 5))
         summary.tap()
 
@@ -151,7 +151,7 @@ final class RecordTests: XCTestCase {
         app.type("0", into: app.textFields.matching(identifier: "重さと回数").element(boundBy: 0))
         try app.closeKeyboard()
         app.buttons["BackButton"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["0 / 0.0 / 0.0"].waitToAppear(timeout: 5), "重さに 0 を入れて閉じた記録が履歴に無い")
+        XCTAssertTrue(app.staticTexts["0 / 0.0 / 0×8"].waitToAppear(timeout: 5), "重さに 0 を入れて閉じた記録が履歴に無い")
     }
 
     func test回数が空のまま戻ると知らせ_保存せずに閉じられる() throws {

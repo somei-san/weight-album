@@ -6,19 +6,19 @@ import UniformTypeIdentifiers
 /// すべてのセットを、1 セット 1 行の CSV にする。
 /// セットの無いメモだけの記録は、セットから RIR までを空にした 1 行にする。メモが書き出しから抜け落ちないようにするため
 enum CSVExport {
-    /// 列の見出し。書き出すときは画面と同じ言語にし、読み込むときはどの言語の見出しでも受け取る
-    static func header(in language: AppLanguage) -> [String] {
+    /// 列の見出し。書き出すときは画面と同じ言語と単位にし、読み込むときはどの言語と単位の見出しでも受け取る。重さの単位は見出しで見分ける
+    static func header(in language: AppLanguage, unit: WeightUnit) -> [String] {
         switch language {
-        case .japanese: ["種目", "部位", "日付", "時刻", "セット", "重さ(kg)", "回数", "RPE", "RIR", "メモ"]
-        case .english: ["Exercise", "Muscle", "Date", "Time", "Set", "Weight (kg)", "Reps", "RPE", "RIR", "Notes"]
+        case .japanese: ["種目", "部位", "日付", "時刻", "セット", "重さ(\(unit.label))", "回数", "RPE", "RIR", "メモ"]
+        case .english: ["Exercise", "Muscle", "Date", "Time", "Set", "Weight (\(unit.label))", "Reps", "RPE", "RIR", "Notes"]
         }
     }
 
-    static func make(_ db: Database, language: AppLanguage = .current) throws -> String {
+    static func make(_ db: Database, language: AppLanguage = .current, unit: WeightUnit) throws -> String {
         let exercises = Dictionary(uniqueKeysWithValues: try Exercise.fetchAll(db).map { ($0.id!, $0) })
         let records = try WorkoutRecord.order(Column("performedAt"), Column("id")).fetchAll(db)
         let setsByRecord = Dictionary(grouping: try WorkoutSet.order(Column("position")).fetchAll(db), by: \.recordId)
-        var lines = [header(in: language)]
+        var lines = [header(in: language, unit: unit)]
         for record in records {
             guard let exercise = exercises[record.exerciseId] else { continue }
             let (date, time) = dateAndTime(record)
@@ -32,8 +32,8 @@ enum CSVExport {
             for (i, set) in sets.enumerated() {
                 lines.append([
                     exercise.name, exercise.part.label(in: language), date, time, "\(i + 1)",
-                    Format.weight(set.weight), "\(set.reps)",
-                    set.rpe.map(Format.weight) ?? "", set.rir.map(String.init) ?? "", record.memo,
+                    unit.exactText(set.weight), "\(set.reps)",
+                    set.rpe.map(Format.number) ?? "", set.rir.map(String.init) ?? "", record.memo,
                 ])
             }
         }
@@ -66,14 +66,16 @@ struct CSVFile: Transferable, Sendable {
     let make: @Sendable () async throws -> String
 
     /// 全部の記録。ファイル名に今日の日付を入れ、いつ書き出したものか分かるようにする
-    static func records(_ database: AppDatabase, now: Date = .now, timeZone: TimeZone = .current) -> CSVFile {
+    static func records(_ database: AppDatabase, unit: WeightUnit, now: Date = .now, timeZone: TimeZone = .current) -> CSVFile {
         CSVFile(name: recordsName(now: now, timeZone: timeZone)) {
-            try await database.reader.read { db in try CSVExport.make(db) }
+            try await database.reader.read { db in try CSVExport.make(db, unit: unit) }
         }
     }
 
     /// 読み込む CSV の見本
-    static let sample = CSVFile(name: "workout-log-sample") { CSVImport.sample }
+    static func sample(unit: WeightUnit) -> CSVFile {
+        CSVFile(name: "workout-log-sample") { CSVImport.sample(unit: unit) }
+    }
 
     /// 「workout-log-2026-12-13」の形
     static func recordsName(now: Date, timeZone: TimeZone) -> String {

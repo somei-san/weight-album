@@ -46,7 +46,7 @@ struct RecordModelTests {
     @Test func 新しい記録は空の行を種目の行の数だけ並べ_重さと回数がそろうまで記録を作らない() async throws {
         let exercise = try insertExercise(initialRowCount: 3)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.rows.count == 3)
         #expect(model.isEditing)
 
@@ -67,12 +67,12 @@ struct RecordModelTests {
         let today = try insertRecord(exercise, at: now, sets: [(60, 10)])
 
         let pastModel = RecordModel()
-        try await pastModel.load(.existing(recordId: past.id!), database: database, today: day)
+        try await pastModel.load(.existing(recordId: past.id!), database: database, today: day, unit: .kg)
         #expect(pastModel.isPast)
         #expect(!pastModel.isEditing)
 
         let todayModel = RecordModel()
-        try await todayModel.load(.existing(recordId: today.id!), database: database, today: day)
+        try await todayModel.load(.existing(recordId: today.id!), database: database, today: day, unit: .kg)
         #expect(!todayModel.isPast)
         #expect(todayModel.isEditing)
     }
@@ -83,11 +83,11 @@ struct RecordModelTests {
         let second = try insertRecord(exercise, at: daysAgo(1), sets: [(22.5, 6)])
 
         let firstModel = RecordModel()
-        try await firstModel.load(.existing(recordId: first.id!), database: database)
+        try await firstModel.load(.existing(recordId: first.id!), database: database, unit: .kg)
         #expect(firstModel.previousText == "なし")
 
         let secondModel = RecordModel()
-        try await secondModel.load(.existing(recordId: second.id!), database: database)
+        try await secondModel.load(.existing(recordId: second.id!), database: database, unit: .kg)
         #expect(secondModel.previousText == "20kg×8×2")
     }
 
@@ -97,7 +97,7 @@ struct RecordModelTests {
         _ = try insertRecord(exercise, at: daysAgo(1), sets: [(20, 8), (20, 8)])
 
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.previousText == "20kg×8×2")
     }
 
@@ -105,7 +105,7 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: Clock.now(), sets: [(20, 8)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: record.id!), database: database)
+        try await model.load(.existing(recordId: record.id!), database: database, unit: .kg)
 
         let row = model.addRow()
         #expect(model.rows.map(\.id) == [model.rows[0].id, row])
@@ -118,7 +118,7 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: record.id!), database: database)
+        try await model.load(.existing(recordId: record.id!), database: database, unit: .kg)
 
         #expect(model.deleteRow(model.rows[0].id) == .needsConfirmation)
         #expect(try savedSets().count == 1)
@@ -131,7 +131,7 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: record.id!), database: database)
+        try await model.load(.existing(recordId: record.id!), database: database, unit: .kg)
         model.memo = "肩が痛くて 1 セットでやめた"
         model.saveMemo()
 
@@ -141,7 +141,7 @@ struct RecordModelTests {
 
         // 閉じて開き直しても、メモが残っている
         let reopened = RecordModel()
-        try await reopened.load(.existing(recordId: record.id!), database: database)
+        try await reopened.load(.existing(recordId: record.id!), database: database, unit: .kg)
         #expect(reopened.memo == "肩が痛くて 1 セットでやめた")
 
         // その後メモを空に戻すと、中身の無い記録になるので消える
@@ -154,7 +154,7 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: record.id!), database: database)
+        try await model.load(.existing(recordId: record.id!), database: database, unit: .kg)
         model.memo = " \n"
 
         #expect(model.deleteRow(model.rows[0].id) == .needsConfirmation)
@@ -165,7 +165,7 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10), (62.5, 8), (65, 6)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: record.id!), database: database)
+        try await model.load(.existing(recordId: record.id!), database: database, unit: .kg)
 
         #expect(model.deleteRow(model.rows[0].id) == .deleted)
         #expect(try savedSets().map { "\($0.position):\($0.weight)" } == ["0:62.5", "1:65.0"])
@@ -176,7 +176,7 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: record.id!), database: database)
+        try await model.load(.existing(recordId: record.id!), database: database, unit: .kg)
 
         let row = model.rows[0].id
         model.setValue(row, \.reps, "")
@@ -188,7 +188,7 @@ struct RecordModelTests {
     @Test func 規定の桁数で打った値は_欄を離れるとふつうの数の形にして保存する() async throws {
         let exercise = try insertExercise()
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
 
         let row = model.rows[0].id
         model.setValue(row, \.weight, "095.")
@@ -205,14 +205,14 @@ struct RecordModelTests {
         _ = try insertRecord(exercise, at: daysAgo(1), sets: [])
 
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.previousText == "60kg×10")
     }
 
     @Test func 数値を入れずにメモだけ書いても_記録を作ってメモを残す() async throws {
         let exercise = try insertExercise(initialRowCount: 3)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
 
         let chosen = daysAgo(1)
         model.changeDate(chosen)
@@ -223,7 +223,7 @@ struct RecordModelTests {
 
         // 閉じて開き直しても残っている
         let reopened = RecordModel()
-        try await reopened.load(.existing(recordId: model.record!.id!), database: database)
+        try await reopened.load(.existing(recordId: model.record!.id!), database: database, unit: .kg)
         #expect(reopened.memo == "肩が痛いので休んだ")
         #expect(abs(reopened.performedAt.timeIntervalSince(chosen)) < 1)
     }
@@ -231,7 +231,7 @@ struct RecordModelTests {
     @Test func メモだけの記録に後からセットを足すと_同じ記録に入る() async throws {
         let exercise = try insertExercise(initialRowCount: 1)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
 
         model.memo = "軽めに"
         model.saveMemo()
@@ -247,7 +247,7 @@ struct RecordModelTests {
     @Test func セットの無い記録でメモを空に戻すと_記録も消え_空白だけのメモでは作らない() async throws {
         let exercise = try insertExercise(initialRowCount: 1)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
 
         model.memo = " \n"
         model.saveMemo()
@@ -273,7 +273,7 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: daysAgo(0), sets: [(60, 10)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: record.id!), database: database)
+        try await model.load(.existing(recordId: record.id!), database: database, unit: .kg)
 
         model.memo = "メモ"
         model.saveMemo()
@@ -286,7 +286,7 @@ struct RecordModelTests {
     @Test func 最初のセットの前に変えた日付と時刻で記録を作る() async throws {
         let exercise = try insertExercise(initialRowCount: 1)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
 
         let chosen = daysAgo(1)
         model.changeDate(chosen)
@@ -303,7 +303,7 @@ struct RecordModelTests {
         // 開いてから日付が変わっても、画面の上に出していた日付で残す
         let openedAt = daysAgo(1)
         let model = RecordModel(openedAt: openedAt)
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
 
         let row = model.rows[0].id
         model.setValue(row, \.weight, "60")
@@ -315,7 +315,7 @@ struct RecordModelTests {
     @Test func 上の行の重さと回数を写せる_上の行が空なら写さない() async throws {
         let exercise = try insertExercise(initialRowCount: 2)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         let (first, second) = (model.rows[0].id, model.rows[1].id)
 
         #expect(!model.copyWeightAbove(second))
@@ -332,7 +332,7 @@ struct RecordModelTests {
     @Test func 同じセットを足すと_いちばん下のセットの重さと回数だけを写して保存する() async throws {
         let exercise = try insertExercise()
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.lastSet == nil)
         #expect(!model.duplicateLastSet())
 
@@ -352,7 +352,7 @@ struct RecordModelTests {
     @Test func 同じセットは_いちばん下のセットより後の空の行に入れる() async throws {
         let exercise = try insertExercise(initialRowCount: 3)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         model.setValue(model.rows[0].id, \.weight, "60")
         model.setValue(model.rows[0].id, \.reps, "10")
 
@@ -366,7 +366,7 @@ struct RecordModelTests {
     @Test func セットになった時刻を入力時刻として保存し_値を直しても変えない() async throws {
         let exercise = try insertExercise(initialRowCount: 1)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         let row = model.rows[0].id
         model.setValue(row, \.weight, "60")
         model.setValue(row, \.reps, "10")
@@ -381,7 +381,7 @@ struct RecordModelTests {
     @Test func 経過時間は_いちばん下のセットの入力時刻から_1時間未満の間だけ測る() async throws {
         let exercise = try insertExercise()
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.elapsedStart(now: Clock.now()) == nil)
 
         let row = model.rows[0].id
@@ -404,7 +404,7 @@ struct RecordModelTests {
         }
         let model = RecordModel()
         try await model.load(.existing(recordId: record.id!), database: database,
-                             today: LocalDay(lastSetAt, timeZone: .current))
+                             today: LocalDay(lastSetAt, timeZone: .current), unit: .kg)
 
         #expect(model.elapsedStart(now: midnight.addingTimeInterval(5 * 60)) == lastSetAt)
     }
@@ -423,26 +423,26 @@ struct RecordModelTests {
         let past = try insertRecord(exercise, at: daysAgo(2), sets: [])
         try set(past)
         let pastModel = RecordModel()
-        try await pastModel.load(.existing(recordId: past.id!), database: database)
+        try await pastModel.load(.existing(recordId: past.id!), database: database, unit: .kg)
         #expect(pastModel.elapsedStart(now: now) == nil)
 
         // insertRecord のセットは入力時刻を持たない
         let old = try insertRecord(exercise, at: now, sets: [(60, 10)])
         let oldModel = RecordModel()
-        try await oldModel.load(.existing(recordId: old.id!), database: database)
+        try await oldModel.load(.existing(recordId: old.id!), database: database, unit: .kg)
         #expect(oldModel.elapsedStart(now: now) == nil)
 
         let today = try insertRecord(exercise, at: now, sets: [])
         try set(today)
         let onModel = RecordModel()
-        try await onModel.load(.existing(recordId: today.id!), database: database)
+        try await onModel.load(.existing(recordId: today.id!), database: database, unit: .kg)
         #expect(onModel.elapsedStart(now: now) == now)
 
         exercise.showsElapsed = false
         let hidden = exercise
         try await database.writer.write { db in try hidden.update(db) }
         let offModel = RecordModel()
-        try await offModel.load(.existing(recordId: today.id!), database: database)
+        try await offModel.load(.existing(recordId: today.id!), database: database, unit: .kg)
         #expect(offModel.elapsedStart(now: now) == nil)
     }
 
@@ -455,20 +455,20 @@ struct RecordModelTests {
         let exercise = try insertExercise()
         _ = try insertRecord(exercise, at: daysAgo(2), sets: [(60, 10), (60, 10), (60, 8)])
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.rows.count == 1)
     }
 
     @Test func 今日の記録を開き直すと_予定の数に足りない行を並べる() async throws {
         let exercise = try insertExercise(initialRowCount: 3)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.rows.count == 3)
 
         model.setValue(model.rows[0].id, \.weight, "60")
         model.setValue(model.rows[0].id, \.reps, "10")
         let reopened = RecordModel()
-        try await reopened.load(.existing(recordId: model.record!.id!), database: database)
+        try await reopened.load(.existing(recordId: model.record!.id!), database: database, unit: .kg)
         #expect(reopened.rows.map { $0.saved != nil } == [true, false, false])
     }
 
@@ -476,14 +476,14 @@ struct RecordModelTests {
         let exercise = try insertExercise(initialRowCount: 3)
         let past = try insertRecord(exercise, at: daysAgo(2), sets: [(60, 10)])
         let model = RecordModel()
-        try await model.load(.existing(recordId: past.id!), database: database)
+        try await model.load(.existing(recordId: past.id!), database: database, unit: .kg)
         #expect(model.rows.count == 1)
     }
 
     @Test func 次に打つ行は_いちばん下のセットのすぐ下で_それより下は予定の行() async throws {
         let exercise = try insertExercise(initialRowCount: 3)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.nextRowIndex == 0)
         #expect((0..<3).map(model.isPlanned) == [false, true, true])
         #expect(!model.isTypingNextRow)
@@ -505,7 +505,7 @@ struct RecordModelTests {
     @Test func 打ち終えた行の次は_下の行で_一番下なら行を足す() async throws {
         let exercise = try insertExercise(initialRowCount: 2)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         let (first, second) = (model.rows[0].id, model.rows[1].id)
 
         #expect(model.rowAfter(first) == second)
@@ -516,7 +516,7 @@ struct RecordModelTests {
     @Test func 重さが空で回数だけのセットは知らせ_重さに0を入れれば保存する() async throws {
         let exercise = try insertExercise()
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         #expect(model.unsavedSets.isEmpty)
 
         model.setValue(model.rows[0].id, \.reps, "8")
@@ -533,7 +533,7 @@ struct RecordModelTests {
     @Test func 回数が空で重さだけのセットは知らせ_捨てると空の行に戻る() async throws {
         let exercise = try insertExercise()
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         model.setValue(model.rows[0].id, \.weight, "22.5")
         #expect(model.unsavedSets == .init(weights: [22.5]))
         #expect(model.unsavedSets.title == "回数が空のセットがあります")
@@ -548,7 +548,7 @@ struct RecordModelTests {
     @Test func 上の行から写しただけの重さは知らせず_打ち直したら知らせる() async throws {
         let exercise = try insertExercise(initialRowCount: 2)
         let model = RecordModel()
-        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        try await model.load(.new(exerciseId: exercise.id!), database: database, unit: .kg)
         model.setValue(model.rows[0].id, \.weight, "60")
         model.setValue(model.rows[0].id, \.reps, "10")
         #expect(model.copyWeightAbove(model.rows[1].id))

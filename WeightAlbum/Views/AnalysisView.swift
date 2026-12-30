@@ -15,12 +15,13 @@ struct AnalysisView: View {
             }
         }
 
-        func value(_ summary: RecordSummary) -> Double? {
-            switch self {
+        func value(_ summary: RecordSummary, unit: WeightUnit) -> Double? {
+            let kilograms: Double? = switch self {
             case .estimated1RM: summary.estimated1RM
             case .maxWeight: summary.maxWeight
             case .volume: summary.volume
             }
+            return kilograms.map(unit.fromKilograms)
         }
     }
 
@@ -85,6 +86,7 @@ struct AnalysisView: View {
     @AppStorage(SettingsKey.analysisMetric) private var metric = Metric.estimated1RM
     @AppStorage(SettingsKey.analysisRange) private var savedRange = Range.month3
     @AppStorage(SettingsKey.analysisDisplay) private var savedDisplay = Display.raw
+    @AppStorage(SettingsKey.weightUnit) private var unit = WeightUnit.kg
     @State private var selectedDate: Date?
     /// 説明を出している、Pro の機能
     @State private var offered: ProFeature?
@@ -127,7 +129,7 @@ struct AnalysisView: View {
                         Text(Format.date(summary.record.performedAt, timeZone: summary.record.timeZone))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text(Format.sets(summary.sets))
+                        Text(Format.sets(summary.sets, unit: unit))
                     }
                     .font(.footnote)
                     .monospacedDigit()
@@ -208,7 +210,7 @@ struct AnalysisView: View {
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
 
     private var points: [Point] {
-        Self.points(summaries, metric: metric, range: range, display: display, today: .today())
+        Self.points(summaries, metric: metric, range: range, display: display, today: .today(), unit: unit)
     }
 
     /// 点の面積（pt²）。点が多いと隣と重なって線が隠れるので、小さくする
@@ -216,11 +218,11 @@ struct AnalysisView: View {
         count > 60 ? 6 : 18
     }
 
-    /// 期間の中の点。summaries は古い順。移動平均と代表線は、期間より前の記録も含めて求める
-    nonisolated static func points(_ summaries: [RecordSummary], metric: Metric, range: Range, display: Display, today: LocalDay) -> [Point] {
+    /// 期間の中の点。値は unit の単位で、グラフの目盛りもその単位で切りのよい値になる。summaries は古い順。移動平均と代表線は、期間より前の記録も含めて求める
+    nonisolated static func points(_ summaries: [RecordSummary], metric: Metric, range: Range, display: Display, today: LocalDay, unit: WeightUnit) -> [Point] {
         let since = range == .all ? nil : today.start(ofLastMonths: range.rawValue)
         let visible = summaries.indices.filter { i in since.map { summaries[i].record.day >= $0 } ?? true }
-        let raw = summaries.map { metric.value($0) ?? 0 }
+        let raw = summaries.map { metric.value($0, unit: unit) ?? 0 }
         let values = switch display {
         case .raw: raw
         case .movingAverage: raw.indices.map { average(raw[max(0, $0 - 4)...$0]) }

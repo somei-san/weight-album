@@ -80,27 +80,30 @@ enum CSVImport {
 
     // MARK: - 読む
 
-    /// ファイルの中身を読み、1 回の記録にまとめる。1 行でも読めなければ、読めない行をすべて返す
-    static func records(_ data: Data) -> Result<[ImportRecord], Failure> {
+    /// ファイルの中身を読み、1 回の記録にまとめる。1 行でも読めなければ、読めない行をすべて返す。
+    /// 重さの単位は、設定ではなくファイルの見出しで決める。guideUnit は、見出しの直し方を伝える文に書く単位
+    static func records(_ data: Data, guideUnit: WeightUnit) -> Result<[ImportRecord], Failure> {
         guard let text = decode(data) else {
             return .failure(Failure(problems: [Problem(message: String(localized: "文字コードが UTF-8 でも Shift_JIS でもありません。UTF-8 で保存し直します"))]))
         }
-        return records(text)
+        return records(text, guideUnit: guideUnit)
     }
 
-    static func records(_ text: String) -> Result<[ImportRecord], Failure> {
+    static func records(_ text: String, guideUnit: WeightUnit) -> Result<[ImportRecord], Failure> {
         let parsed = fields(text)
         var problems = parsed.problems
         guard let first = parsed.lines.first else {
             return .failure(Failure(problems: problems + [Problem(message: String(localized: "ファイルが空です"))]))
         }
-        guard AppLanguage.allCases.contains(where: { CSVExport.header(in: $0) == first.fields }) else {
-            let header = CSVExport.header(in: .current).joined(separator: ",")
+        guard let unit = WeightUnit.allCases.first(where: { unit in
+            AppLanguage.allCases.contains { CSVExport.header(in: $0, unit: unit) == first.fields }
+        }) else {
+            let header = CSVExport.header(in: .current, unit: guideUnit).joined(separator: ",")
             return .failure(Failure(problems: [Problem(line: first.line, message: String(localized: "列の見出しを「\(header)」にします"))] + problems))
         }
         var rows: [(line: Int, record: ImportRecord, setNumber: Int?)] = []
         for line in parsed.lines.dropFirst() {
-            switch row(line.fields) {
+            switch row(line.fields, unit: unit) {
             case .success(let (record, setNumber)): rows.append((line.line, record, setNumber))
             case .failure(let failure): problems += failure.problems.map { Problem(line: line.line, message: $0.message) }
             }
@@ -146,8 +149,8 @@ enum CSVImport {
     /// セットから RIR までが空でメモがある行は、セットの無いメモだけの記録として読み、セットの列の値は nil を返す。
     /// 書き出す CSV は、メモだけの記録をこの形の 1 行にするため。
     /// 値の範囲は、記録の画面がセットとして扱う範囲(RecordView.SetRow)に合わせる
-    private static func row(_ fields: [String]) -> Result<(ImportRecord, Int?), Failure> {
-        let columnCount = CSVExport.header(in: .current).count
+    private static func row(_ fields: [String], unit: WeightUnit) -> Result<(ImportRecord, Int?), Failure> {
+        let columnCount = CSVExport.header(in: .current, unit: unit).count
         guard fields.count == columnCount else {
             return .failure(Failure(problems: [Problem(message: String(localized: "列が \(columnCount) 個ではなく \(fields.count) 個です"))]))
         }
@@ -181,7 +184,7 @@ enum CSVImport {
         }
         let setNumber = integer(value[4]).flatMap { $0 >= 1 ? $0 : nil }
         if setNumber == nil { problems.append(String(localized: "セット「\(value[4])」は読めません。1 以上の整数にします")) }
-        let weight = decimal(value[5])
+        let weight = decimal(value[5]).map(unit.toKilograms)
         if weight == nil { problems.append(String(localized: "重さ「\(value[5])」は読めません。0 以上の数にします")) }
         let reps = integer(value[6]).flatMap { $0 >= 1 ? $0 : nil }
         if reps == nil { problems.append(String(localized: "回数「\(value[6])」は読めません。1 以上の整数にします")) }
@@ -367,18 +370,19 @@ enum CSVImport {
     // MARK: - 見本
 
     /// 読み込みの画面と見本の CSV に載せる行
-    static func sampleLines(in language: AppLanguage) -> [[String]] {
+    static func sampleLines(in language: AppLanguage, unit: WeightUnit) -> [[String]] {
         let text: (bench: String, pullUp: String, memo: String) = switch language {
         case .japanese: ("ベンチプレス", "懸垂", "フォームを確かめる")
         case .english: ("Bench Press", "Pull-Up", "Check form")
         }
+        let weights = unit == .kg ? ["60", "62.5"] : ["135", "140"]
         return [
-            CSVExport.header(in: language),
-            [text.bench, Part.chest.label(in: language), "2026/11/01", "19:30", "1", "60", "10", "7", "", text.memo],
-            [text.bench, Part.chest.label(in: language), "2026/11/01", "19:30", "2", "62.5", "8", "8", "", text.memo],
+            CSVExport.header(in: language, unit: unit),
+            [text.bench, Part.chest.label(in: language), "2026/11/01", "19:30", "1", weights[0], "10", "7", "", text.memo],
+            [text.bench, Part.chest.label(in: language), "2026/11/01", "19:30", "2", weights[1], "8", "8", "", text.memo],
             [text.pullUp, Part.back.label(in: language), "2026/11/03", "7:15", "1", "0", "8", "", "2", ""],
         ]
     }
 
-    static var sample: String { CSVExport.text(sampleLines(in: .current)) }
+    static func sample(unit: WeightUnit) -> String { CSVExport.text(sampleLines(in: .current, unit: unit)) }
 }

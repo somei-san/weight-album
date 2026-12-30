@@ -46,6 +46,7 @@ struct ExerciseFields: View {
 
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
     @AppStorage(SettingsKey.partOrder) private var partOrder = ""
+    @AppStorage(SettingsKey.weightUnit) private var unit = WeightUnit.kg
 
     var body: some View {
         Group { sections }.themedFormRow()
@@ -113,9 +114,9 @@ struct ExerciseFields: View {
         Section {
             Toggle("重さ", isOn: $exercise.fixesWeightDigits.animation(motion))
             if exercise.fixesWeightDigits {
-                DigitSlots(integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits, unit: "kg",
+                DigitSlots(integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits, unit: unit.label,
                            example: NumberInput.weightExample(integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits))
-                Stepper("整数  \(exercise.weightIntegerDigits) 桁", value: $exercise.weightIntegerDigits.animation(motion), in: 1...NumberInput.Limit.weight.integer)
+                Stepper("整数  \(exercise.weightIntegerDigits) 桁", value: $exercise.weightIntegerDigits.animation(motion), in: 1...NumberInput.Limit.fixedWeightInteger)
                 Stepper(exercise.weightFractionDigits == 0 ? "小数  なし" : "小数  \(exercise.weightFractionDigits) 桁",
                         value: $exercise.weightFractionDigits.animation(motion), in: 0...2)
             }

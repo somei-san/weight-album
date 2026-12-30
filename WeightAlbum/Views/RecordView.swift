@@ -17,10 +17,26 @@ struct RecordView: View {
         var reps = ""
         var rpe = ""
         var rir = ""
+        /// 保存してある重さ（kg）から weight の欄に書いた文字と、その重さ。kg の記録をポンドで開くと、欄には丸めた値が入る。
+        /// 打ち直していなければ元の重さで保存し、回数だけを直したときや、写したときに、重さがずれないようにする
+        private(set) var writtenWeight: (text: String, kilograms: Double)?
         /// 重さが、打ったものではなく、1 つ上の行から写したものか
         var isWeightCopied = false
 
-        /// 規定の桁数で打つと「095.」のように末尾に「.」が残ることがあるので、外して読む
+        /// 重さの欄に、保存してある重さ（kg）を unit の単位で入れる
+        mutating func write(kilograms: Double, unit: WeightUnit) {
+            weight = Format.weight(kilograms, unit: unit)
+            writtenWeight = (weight, kilograms)
+        }
+
+        /// 保存する重さ（kg）。欄の値は unit の単位で読む
+        func kilograms(_ unit: WeightUnit) -> Double? {
+            guard let weightValue else { return nil }
+            if let writtenWeight, Double(writtenWeight.text) == weightValue { return writtenWeight.kilograms }
+            return unit.toKilograms(weightValue)
+        }
+
+        /// 欄の重さ。単位は設定の単位。規定の桁数で打つと「095.」のように末尾に「.」が残ることがあるので、外して読む
         var weightValue: Double? {
             Double(weight.hasSuffix(".") ? String(weight.dropLast()) : weight).flatMap { $0 >= 0 ? $0 : nil }
         }
@@ -97,6 +113,7 @@ struct RecordView: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.intensity) private var intensity = IntensityKind.initial
+    @AppStorage(SettingsKey.weightUnit) private var weightUnit = WeightUnit.kg
     @AppStorage(SettingsKey.showsElapsed) private var showsElapsed = ShowsElapsed.initial
     @AppStorage(SettingsKey.setTrailing) private var setTrailing = SetTrailing.initial
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -270,7 +287,7 @@ struct RecordView: View {
                 if let barFocus, model.isEditing {
                     switch barFocus {
                     case .weight:
-                        copyAboveButton(rowAbove?.weightValue.map(Format.weight), unit: "kg", action: copyWeightAbove)
+                        copyAboveButton(rowAbove?.weightValue.map(Format.number), unit: model.unit.label, action: copyWeightAbove)
                     case .reps:
                         copyAboveButton(rowAbove?.repsValue.map(String.init), unit: String(localized: "回"), action: copyRepsAbove)
                     case .intensity:
@@ -329,7 +346,7 @@ struct RecordView: View {
         }
         .task {
             do {
-                try await model.load(target, database: database)
+                try await model.load(target, database: database, unit: weightUnit)
             } catch {
                 print("種目の記録を読めない: \(error)")
                 dismiss()
@@ -457,7 +474,7 @@ struct RecordView: View {
                 }
                 .font(.title2)
                 .frame(minWidth: weightWidth, alignment: .trailing)
-                Text("kg").font(.caption)
+                Text(model.unit.label).font(.caption)
                 Text("×").font(.footnote).padding(.horizontal, 4)
                 Text("–").font(.title2).frame(minWidth: repsWidth, alignment: .trailing)
                 Text("回").font(.caption)
@@ -472,7 +489,7 @@ struct RecordView: View {
                     }
                 }
                 if isStacked { Spacer() }
-                if let text = setTrailing.text(weight: nil, reps: nil) {
+                if let text = setTrailing.text(weight: nil, reps: nil, unit: model.unit) {
                     Text(text).font(.caption2)
                 }
             }
@@ -551,9 +568,9 @@ struct RecordView: View {
                     .onChange(of: row.weight) { old, new in
                         let filter = weightFilter(.weight(row.id), old: old)
                         model.removeDisallowed(row.id, \.weight, filter: filter)
-                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old), new: filter(new))
+                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old, unit: model.unit), new: filter(new))
                     }
-                unit("kg")
+                unit(model.unit.label)
                 times
                 numberField(.reps(row.id), binding(row.id, \.reps), keyboard: .numberPad, width: repsWidth,
                             digits: fixedRepsDigits)
@@ -580,7 +597,7 @@ struct RecordView: View {
                     }
                 }
                 if isStacked { Spacer() }
-                if let text = setTrailing.text(weight: row.weightValue, reps: row.repsValue) {
+                if let text = setTrailing.text(weight: row.kilograms(model.unit), reps: row.repsValue, unit: model.unit) {
                     Text(text)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -598,11 +615,11 @@ struct RecordView: View {
         return layout {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 setNumber(number)
-                Text(Format.weight(set.weight))
+                Text(Format.weight(set.weight, unit: model.unit))
                     .font(.title2)
                     .monospacedDigit()
                     .frame(minWidth: weightWidth, alignment: .trailing)
-                unit("kg")
+                unit(model.unit.label)
                 times
                 // 回数が 1 桁でも 2 桁分の幅を取り、後ろの RPE を行ごとに縦にそろえる。
                 // 「回」は数字に付けたまま、余った幅は「回」の後ろに空ける
@@ -615,8 +632,8 @@ struct RecordView: View {
             // 重さ × 回数は、かたまりごと縮めない。縮められるままだと、右に空きがあっても 2 桁の回数が折り返す。
             // 回数の数字だけを縮めないと、数字が最小の幅からはみ出して「×」と重なる
             .fixedSize()
-            let intensityValue = intensity == .rpe ? set.rpe.map(Format.weight) : intensity == .rir ? set.rir.map(String.init) : nil
-            let trailing = setTrailing.text(weight: set.weight, reps: set.reps).map {
+            let intensityValue = intensity == .rpe ? set.rpe.map(Format.number) : intensity == .rir ? set.rir.map(String.init) : nil
+            let trailing = setTrailing.text(weight: set.weight, reps: set.reps, unit: model.unit).map {
                 Text($0)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -892,8 +909,9 @@ struct RecordView: View {
     /// 重さの欄に入れる文字を決める処理。「.」が自動で入る欄では、「.」が入る前に届いた数字を小数部に回す。
     /// 打っている欄だけにするのは、「前回と同じ」で写した「100」を、整数 2 桁の種目で「10.0」に分けないようにするため
     private func weightFilter(_ field: Field, old: String) -> (String) -> String {
-        guard focus == field, let digits = fixedWeightDigits, digits.fraction > 0 else { return NumberInput.weight }
-        return { NumberInput.weightInsertingDot(old: NumberInput.weight(old), new: $0, integer: digits.integer) }
+        let unit = model.unit
+        guard focus == field, let digits = fixedWeightDigits, digits.fraction > 0 else { return { NumberInput.weight($0, unit: unit) } }
+        return { NumberInput.weightInsertingDot(old: NumberInput.weight(old, unit: unit), new: $0, integer: digits.integer, unit: unit) }
     }
 
     /// 種目で規定の桁数で打つことにしている欄で、桁を打ち切ったら「.」を足すか、「次へ」と同じく次の欄へ移る（#104）。

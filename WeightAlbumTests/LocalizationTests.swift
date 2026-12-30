@@ -48,7 +48,7 @@ struct LocalizationTests {
 
     @Test(arguments: AppLanguage.allCases)
     func どちらの言語で書き出したCSVも読み込める(language: AppLanguage) throws {
-        let records = try CSVImport.records(CSVExport.text(CSVImport.sampleLines(in: language))).get()
+        let records = try CSVImport.records(CSVExport.text(CSVImport.sampleLines(in: language, unit: .kg)), guideUnit: .kg).get()
         #expect(records.map(\.part) == [.chest, .back])
         #expect(records.map(\.sets.count) == [2, 1])
     }

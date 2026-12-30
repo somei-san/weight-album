@@ -18,6 +18,7 @@ struct HomeView: View {
     @AppStorage("home.sort.all") private var sortAll = SortRule.elapsedDesc
     @AppStorage("home.sort.part") private var sortPart = SortRule.elapsedDesc
     @AppStorage(SettingsKey.partOrder) private var partOrder = ""
+    @AppStorage(SettingsKey.weightUnit) private var unit = WeightUnit.kg
     /// 部位を並べ替えている間の状態。並べ替えていなければ nil
     @State private var reorder: PartReorder?
     /// 並べ替えの間、ドラッグが続いているか。ドラッグが終わるか取り消されると false に戻る
@@ -366,7 +367,7 @@ struct HomeView: View {
                         // 使うことが少ないので、下のほうに置く
                         Button("記録を共有", systemImage: pro.isPro ? "square.and.arrow.up" : "lock") {
                             if pro.isPro {
-                                share(RecordShare.exercise(database, exercise))
+                                share(RecordShare.exercise(database, exercise, unit: unit))
                             } else {
                                 offered = .sharing
                             }

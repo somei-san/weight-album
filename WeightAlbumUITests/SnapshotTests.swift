@@ -278,6 +278,8 @@ class SnapshotTests: XCTestCase {
             app.card("ベンチプレス").tap()
             app.buttons["新しい記録"].tap()
             XCTAssertTrue(app.buttons["セットを追加"].waitToAppear(timeout: 5))
+            // 欄が出る前に addSet を呼ぶと、空の行があるのに気付かず、もう 1 行足してしまう
+            XCTAssertTrue(app.textFields["重さと回数"].firstMatch.waitToAppear(timeout: 5))
             try app.addSet(weight: "102.5", reps: "10")
             snapshot(name)
             app.terminate()

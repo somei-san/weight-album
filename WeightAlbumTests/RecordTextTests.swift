@@ -37,7 +37,7 @@ struct RecordTextTests {
             // メモだけの記録は出し、中身の無い記録は出さない
             try record(db, bench, "2026-12-03T10:50:00Z", memo: "肩が痛いので休んだ")
             try record(db, squat, "2026-12-01T10:00:00Z")
-            return try RecordText.make(db)
+            return try RecordText.make(db, unit: .kg)
         }
 
         #expect(text == """
@@ -71,7 +71,7 @@ struct RecordTextTests {
             try squat.insert(db)
             try record(db, bench, "2026-12-10T10:30:00Z", memo: "1 行目\n2 行目", sets: [(60, 10, nil, nil)])
             try record(db, squat, "2026-12-11T11:10:00Z", sets: [(80, 8, nil, nil)])
-            return try RecordText.make(db, exerciseId: bench.id!)
+            return try RecordText.make(db, exerciseId: bench.id!, unit: .kg)
         }
 
         #expect(text == """

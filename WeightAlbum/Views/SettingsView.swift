@@ -78,6 +78,7 @@ struct AppSettingsForm: View {
     @AppStorage(SettingsKey.intensity) private var intensity = IntensityKind.initial
     @AppStorage(SettingsKey.historyColumns) private var columnsRaw = HistoryColumn.initialRaw
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.initial
+    @AppStorage(SettingsKey.weightUnit) private var unit = WeightUnit.kg
     @AppStorage(SettingsKey.showsElapsed) private var showsElapsed = ShowsElapsed.initial
     @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
     @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
@@ -110,6 +111,14 @@ struct AppSettingsForm: View {
                             }
                         }
                         .accessibilityAddTraits(appearance == item ? .isSelected : [])
+                    }
+                }
+                // 記録・履歴・分析のどれにも効くので、画面ごとの設定より先に置く
+                Section {
+                    Picker("重さの単位", selection: $unit) {
+                        ForEach(WeightUnit.allCases, id: \.self) { unit in
+                            Text(unit.label).tag(unit)
+                        }
                     }
                 }
                 Section("種目一覧") {
@@ -152,7 +161,7 @@ struct AppSettingsForm: View {
                             offered = .sharing
                             return
                         }
-                        let share = RecordShare.all(database)
+                        let share = RecordShare.all(database, unit: unit)
                         Task {
                             do {
                                 FileShare.present(try await share.makeFile())
@@ -169,7 +178,7 @@ struct AppSettingsForm: View {
                             }
                         }
                     }
-                    let csv = CSVFile.records(database)
+                    let csv = CSVFile.records(database, unit: unit)
                     ShareLink(item: csv, preview: SharePreview("\(csv.name).csv")) {
                         Text("データを書き出す (CSV)")
                     }

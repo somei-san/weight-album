@@ -86,23 +86,6 @@
         }
       }
     },
-    "%@(kg)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (kg)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@(kg)"
-          }
-        }
-      }
-    },
     "%@のどれか" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -274,19 +257,19 @@
         }
       }
     },
-    "0 以上の数。小数も書ける" : {
+    "0 以上の数。小数も書ける。見出しの単位（kg か lb）で読む" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A number, 0 or more. Decimals are fine"
+            "value" : "A number, 0 or more. Decimals are fine. Read in the unit in the header (kg or lb)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "0 以上の数。小数も書ける"
+            "value" : "0 以上の数。小数も書ける。見出しの単位（kg か lb）で読む"
           }
         }
       }
@@ -852,19 +835,19 @@
         }
       }
     },
-    "このまま閉じると、%@ kg のセットは保存されません。" : {
+    "このまま閉じると、%@ %@ のセットは保存されません。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you close now, your %@ kg set won’t be saved."
+            "value" : "If you close now, your %1$@ %2$@ set won’t be saved."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このまま閉じると、%@ kg のセットは保存されません。"
+            "value" : "このまま閉じると、%1$@ %2$@ のセットは保存されません。"
           }
         }
       }
@@ -1376,19 +1359,19 @@
         }
       }
     },
-    "セットは「番号. 重さ(kg) × 回数」。RPE・RIR は入れたときだけ。" : {
+    "セットは「番号. 重さ(%@) × 回数」。RPE・RIR は入れたときだけ。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each set is “number. weight (kg) × reps”. RPE and RIR appear only when entered."
+            "value" : "Each set is “number. weight (%@) × reps”. RPE and RIR appear only when entered."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "セットは「番号. 重さ(kg) × 回数」。RPE・RIR は入れたときだけ。"
+            "value" : "セットは「番号. 重さ(%@) × 回数」。RPE・RIR は入れたときだけ。"
           }
         }
       }
@@ -2204,19 +2187,19 @@
         }
       }
     },
-    "前回は 100kg を 5 回 × 3 セット、" : {
+    "前回は %@%@ を 5 回 × 3 セット、" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last time you did 100 kg, 3 × 5,"
+            "value" : "Last time you did %1$@ %2$@, 3 × 5,"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前回は 100kg を 5 回 × 3 セット、"
+            "value" : "前回は %1$@%2$@ を 5 回 × 3 セット、"
           }
         }
       }
@@ -3022,24 +3005,24 @@
         }
       }
     },
-    "次は 102.5kg で 5 回！" : {
+    "次は %@%@ で 5 回！" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try 102.5 kg × 5 next!"
+            "value" : "Try %1$@ %2$@ × 5 next!"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次は 102.5kg で 5 回！"
+            "value" : "次は %1$@%2$@ で 5 回！"
           }
         }
       }
     },
-    "次は何kgがいい？" : {
+    "次は何%@がいい？" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3051,7 +3034,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次は何kgがいい？"
+            "value" : "次は何%@がいい？"
           }
         }
       }
@@ -4106,6 +4089,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重さ"
+          }
+        }
+      }
+    },
+    "重さの単位" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight Unit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重さの単位"
           }
         }
       }

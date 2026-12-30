@@ -3,30 +3,36 @@ import Foundation
 /// 記録の入力欄に入れられる文字だけを残す
 enum NumberInput {
     /// 欄ごとに打てる最大の桁数（#140）。超えて打った数字は受け付けない。
-    /// 重さは 999.99、回数は 99、RPE は 10.0、RIR は 99 まで打てる。
+    /// 重さは kg で 999.99、ポンドで 9999.99（500kg は 1102 lb で 4 桁になるため）、回数は 99、RPE は 10.0、RIR は 99 まで打てる。
     /// #104 の「規定の桁数で次の欄へ」も、この桁数までしか決められない。重さを先頭に 0 を足して打つ使い方（「095」）も収まる
     enum Limit {
-        static let weight = (integer: 3, fraction: 2)
+        static func weight(_ unit: WeightUnit) -> (integer: Int, fraction: Int) { (integer: unit == .kg ? 3 : 4, fraction: 2) }
+        /// 規定の桁数で打つときに決められる、重さの整数部の最大の桁数。どちらの単位でも同じ
+        static let fixedWeightInteger = 3
         static let reps = 2
         static let rpe = (integer: 2, fraction: 1)
         static let rir = 2
     }
 
     /// 重さの欄に入れる文字
-    static func weight(_ text: String) -> String { decimal(text, integer: Limit.weight.integer, fraction: Limit.weight.fraction) }
+    static func weight(_ text: String, unit: WeightUnit) -> String {
+        let limit = Limit.weight(unit)
+        return decimal(text, integer: limit.integer, fraction: limit.fraction)
+    }
+
     /// 整数部を integer 桁打ち切ると「.」が自動で入る重さの欄に入れる文字。続けて速く打つと、「.」が入る前に次の数字が届き、
     /// 「0975」の「5」が落ちて 97kg になったため、届いた数字を小数部に回す。old は打つ前の文字。
     /// 自分で「.」を消してから 3 桁目を打ったとき（整数 2 桁の種目の 100kg など）は、分けずに整数部のまま残す。
     /// ただし、整数部の最大の桁数を超える数字は、落とさずに小数部に回す
-    static func weightInsertingDot(old: String, new: String, integer: Int) -> String {
+    static func weightInsertingDot(old: String, new: String, integer: Int, unit: WeightUnit) -> String {
         let new = halfwidth(new)
         let digits = new.filter { $0.isASCII && $0.isNumber }
         let (oldInteger, oldFraction) = parts(old)
         // 「.」が入る前の文字に打ち足したか、「.」を入れた直後に、入れる前の文字に打ち足したものが届いたか
         let outran = oldInteger.count < integer || (oldFraction == "" && digits.hasPrefix(oldInteger))
-        let limit = outran ? integer : Limit.weight.integer
-        guard !new.contains("."), digits.count > limit else { return weight(new) }
-        return weight("\(digits.prefix(limit)).\(digits.dropFirst(limit))")
+        let limit = outran ? integer : Limit.fixedWeightInteger
+        guard !new.contains("."), digits.count > limit else { return weight(new, unit: unit) }
+        return weight("\(digits.prefix(limit)).\(digits.dropFirst(limit))", unit: unit)
     }
     /// 回数の欄に入れる文字
     static func reps(_ text: String) -> String { integer(text, digits: Limit.reps) }

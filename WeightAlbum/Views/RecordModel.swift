@@ -22,8 +22,9 @@ final class RecordModel {
     struct UnsavedSets: Equatable {
         /// 重さが空のセットの回数
         var reps: [Int] = []
-        /// 回数が空のセットの重さ
+        /// 回数が空のセットの重さ。欄に打った、unit の単位の値
         var weights: [Double] = []
+        var unit = WeightUnit.kg
 
         var isEmpty: Bool { reps.isEmpty && weights.isEmpty }
 
@@ -38,13 +39,15 @@ final class RecordModel {
                 return String(localized: "このまま閉じると、\(reps[0]) 回のセットは保存されません。")
             }
             if weights.count == 1, reps.isEmpty {
-                return String(localized: "このまま閉じると、\(Format.weight(weights[0])) kg のセットは保存されません。")
+                return String(localized: "このまま閉じると、\(Format.number(weights[0])) \(unit.label) のセットは保存されません。")
             }
             return String(localized: "このまま閉じると、そのセットは保存されません。")
         }
     }
 
     private(set) var exercise: Exercise?
+    /// 重さの欄の単位。記録の画面からは設定を開けないので、開いている間は変わらない
+    private(set) var unit = WeightUnit.kg
     /// 保存した 1 回の記録。新しい記録では、最初のセットかメモができるまで nil
     private(set) var record: WorkoutRecord?
     /// 新しい記録で、最初のセットの前に選んだ日付と時刻
@@ -73,7 +76,7 @@ final class RecordModel {
 
     var previousText: String {
         guard let previousSets else { return "" }
-        return previousSets.isEmpty ? String(localized: "なし") : Format.sets(previousSets)
+        return previousSets.isEmpty ? String(localized: "なし") : Format.sets(previousSets, unit: unit)
     }
 
     // MARK: - 読み込み
@@ -85,10 +88,11 @@ final class RecordModel {
     }
 
     /// 記録を読み込む。2 回目からは何もしない。記録か種目が無ければ LoadError.notFound を投げる
-    func load(_ target: RecordView.Target, database: AppDatabase, today: LocalDay = .today()) async throws {
+    func load(_ target: RecordView.Target, database: AppDatabase, today: LocalDay = .today(), unit: WeightUnit) async throws {
         guard !isLoaded else { return }
         isLoaded = true
         self.database = database
+        self.unit = unit
         let loaded = try await database.reader.read { db -> Loaded in
             switch target {
             case .existing(let recordId):
@@ -108,8 +112,10 @@ final class RecordModel {
         isPast = loaded.record?.isPast(today: today) ?? false
         isEditing = !isPast
         rows = loaded.sets.map { set in
-            SetRow(saved: set, weight: Format.weight(set.weight), reps: String(set.reps),
-                   rpe: set.rpe.map(Format.weight) ?? "", rir: set.rir.map(String.init) ?? "")
+            var row = SetRow(saved: set, reps: String(set.reps),
+                             rpe: set.rpe.map(Format.number) ?? "", rir: set.rir.map(String.init) ?? "")
+            row.write(kilograms: set.weight, unit: unit)
+            return row
         }
         await loadContext()
         // 前日以前の記録には予定の行を並べない
@@ -213,7 +219,7 @@ final class RecordModel {
             rows.append(SetRow())
             i = rows.count - 1
         }
-        rows[i].weight = Format.weight(set.weight)
+        rows[i].write(kilograms: set.weight, unit: unit)
         rows[i].reps = String(set.reps)
         persist(i)
         return true
@@ -222,7 +228,7 @@ final class RecordModel {
     /// 片方が空で保存されないセット。
     /// 1 つ上の行から写しただけの重さは数えない。自分で打っていない値のために、閉じるたびに止めないようにするため
     var unsavedSets: UnsavedSets {
-        var unsaved = UnsavedSets()
+        var unsaved = UnsavedSets(unit: unit)
         for row in rows where row.saved == nil {
             switch (row.weightValue, row.repsValue) {
             case (nil, let reps?): unsaved.reps.append(reps)
@@ -275,8 +281,8 @@ final class RecordModel {
 
     /// 1 つ上の行の重さを写す。写す値が無ければ false を返す
     func copyWeightAbove(_ rowId: UUID) -> Bool {
-        guard let i = index(of: rowId), let above = rowAbove(rowId)?.weightValue else { return false }
-        rows[i].weight = Format.weight(above)
+        guard let i = index(of: rowId), let above = rowAbove(rowId)?.kilograms(unit) else { return false }
+        rows[i].write(kilograms: above, unit: unit)
         rows[i].isWeightCopied = true
         persist(i)
         return true
@@ -295,7 +301,7 @@ final class RecordModel {
     /// 保存した時刻で作ると、開いてから日付が変わったときに、出していた日付と違う日の記録になるため
     private func persist(_ i: Int) {
         let row = rows[i]
-        guard let database, let weight = row.weightValue, let reps = row.repsValue, let exerciseId = exercise?.id else { return }
+        guard let database, let weight = row.kilograms(unit), let reps = row.repsValue, let exerciseId = exercise?.id else { return }
         let record = record, memo = memo, performedAt = performedAt
         let rpe = row.rpeValue, rir = row.rirValue
         // 入力時刻を持たない前からのセットは、値を直しても空のままにする。直した時刻は入れた時刻ではないため
@@ -320,7 +326,7 @@ final class RecordModel {
     /// 欄を離れたときに、先頭の 0 や末尾の「.」を外して、ふつうの数の形にする。値は変わらないので保存はしない
     func tidy(_ rowId: UUID) {
         guard let i = index(of: rowId) else { return }
-        if let value = rows[i].weightValue, rows[i].weight != Format.weight(value) { rows[i].weight = Format.weight(value) }
+        if let value = rows[i].weightValue, rows[i].weight != Format.number(value) { rows[i].weight = Format.number(value) }
         if let value = Int(rows[i].reps), rows[i].reps != String(value) { rows[i].reps = String(value) }
     }
 
@@ -328,7 +334,7 @@ final class RecordModel {
     func restoreIfCleared(_ rowId: UUID) {
         // 空の行は保存しないので、消した値はデータベースに届かず、戻さないと表示とずれる
         guard let i = index(of: rowId), let saved = rows[i].saved, !rows[i].isFilled else { return }
-        rows[i].weight = Format.weight(saved.weight)
+        rows[i].write(kilograms: saved.weight, unit: unit)
         rows[i].reps = String(saved.reps)
     }
 

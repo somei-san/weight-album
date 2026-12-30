@@ -16,11 +16,11 @@ struct CSVImportTests {
     }
 
     private func records(_ text: String) throws -> [CSVImport.ImportRecord] {
-        try CSVImport.records(text).get()
+        try CSVImport.records(text, guideUnit: .kg).get()
     }
 
     private func problems(_ text: String) -> [String] {
-        guard case .failure(let failure) = CSVImport.records(text) else { return [] }
+        guard case .failure(let failure) = CSVImport.records(text, guideUnit: .kg) else { return [] }
         return failure.problems.map(\.text)
     }
 
@@ -44,12 +44,12 @@ struct CSVImportTests {
             // メモだけの記録
             var memoOnly = WorkoutRecord(exerciseId: bench.id!, performedAt: try Date("2026-11-03T10:00:00Z", strategy: .iso8601), timeZone: tokyo, memo: "肩が痛いので休んだ")
             try memoOnly.insert(db)
-            return try CSVExport.make(db)
+            return try CSVExport.make(db, unit: .kg)
         }
 
         let imported = try database.writer.write { db in
             try CSVImport.save(db, try records(exported), timeZone: tokyo)
-            return try CSVExport.make(db)
+            return try CSVExport.make(db, unit: .kg)
         }
 
         #expect(imported == exported)
@@ -127,7 +127,7 @@ struct CSVImportTests {
             // メモも無い記録は書き出さない
             var empty = WorkoutRecord(exerciseId: bench.id!, performedAt: try Date("2026-11-02T10:30:00Z", strategy: .iso8601), timeZone: tokyo)
             try empty.insert(db)
-            return try CSVExport.make(db)
+            return try CSVExport.make(db, unit: .kg)
         }
         #expect(exported == csv(["ベンチプレス,胸,2026/11/01,19:30,,,,,,休んだ"]))
     }
@@ -264,13 +264,13 @@ struct CSVImportTests {
         let utf8 = Data("\u{FEFF}".utf8) + Data(text.utf8)
         let shiftJIS = try #require(text.data(using: .shiftJIS))
         for data in [utf8, shiftJIS] {
-            let result = try CSVImport.records(data).get()
+            let result = try CSVImport.records(data, guideUnit: .kg).get()
             #expect(result.map(\.exercise) == ["ベンチプレス"])
         }
     }
 
     @Test func 見本のCSVは読み込める() throws {
-        let result = try records(CSVImport.sample)
+        let result = try records(CSVImport.sample(unit: .kg))
         #expect(result.count == 2)
     }
 

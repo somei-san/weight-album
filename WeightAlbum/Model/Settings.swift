@@ -7,6 +7,8 @@ enum SettingsKey {
     static let appearance = "appearance"
     static let partOrder = "partOrder"
     static let showsElapsed = "showsElapsed"
+    /// 重さの単位（WeightUnit）。アプリの全体に効く
+    static let weightUnit = "weightUnit"
     /// ホームの種目のカードの大きさ（CardSize）。全種目に効く
     static let cardSize = "home.cardSize"
     /// ホームの上に検索欄を出すか
@@ -115,8 +117,8 @@ enum SetTrailing: String, CaseIterable, Sendable {
         }
     }
 
-    /// 重さと回数から出す文字列（「1RM 112.5kg」「500kg」）。重さか回数が無いときは値の代わりに「–」を出す。非表示なら nil
-    func text(weight: Double?, reps: Int?) -> String? {
+    /// 重さ（kg）と回数から、unit の単位で出す文字列（「1RM 112.5kg」「500kg」）。重さか回数が無いときは値の代わりに「–」を出す。非表示なら nil
+    func text(weight: Double?, reps: Int?, unit: WeightUnit) -> String? {
         let value: Double? = weight.flatMap { weight in
             reps.map { reps in
                 switch self {
@@ -125,7 +127,7 @@ enum SetTrailing: String, CaseIterable, Sendable {
                 }
             }
         }
-        let number = value.map { Format.weight(($0 * 10).rounded() / 10) + "kg" } ?? "–"
+        let number = value.map { Format.volume(unit.fromKilograms($0)) + unit.label } ?? "–"
         switch self {
         case .estimated1RM: return "1RM " + number
         case .volume: return number
@@ -149,9 +151,9 @@ enum HistoryColumn: String, CaseIterable, Sendable {
     }
 
     /// 一覧の見出しに出す名前。単位は、見出しの最後にまとめず、重さの項目ごとに付ける。まとめると、最後の「セット数」の単位に見えるため
-    var heading: String {
+    func heading(_ unit: WeightUnit) -> String {
         switch self {
-        case .volume, .estimated1RM, .maxWeight, .topSet: String(localized: "\(label)(kg)")
+        case .volume, .estimated1RM, .maxWeight, .topSet: String(localized: "\(label)(\(unit.label))")
         case .setCount: label
         }
     }
@@ -177,12 +179,12 @@ enum HistoryColumn: String, CaseIterable, Sendable {
         allCases.filter(columns.contains).map(\.rawValue).joined(separator: ",")
     }
 
-    func value(_ summary: RecordSummary) -> String {
+    func value(_ summary: RecordSummary, unit: WeightUnit) -> String {
         switch self {
-        case .volume: Format.volume(summary.volume)
-        case .estimated1RM: Format.decimal(summary.estimated1RM)
-        case .maxWeight: Format.decimal(summary.maxWeight)
-        case .topSet: summary.topSet.map { "\(Format.weight($0.weight))×\($0.reps)" } ?? "–"
+        case .volume: Format.volume(unit.fromKilograms(summary.volume))
+        case .estimated1RM: Format.decimal(summary.estimated1RM.map(unit.fromKilograms))
+        case .maxWeight: Format.decimal(summary.maxWeight.map(unit.fromKilograms))
+        case .topSet: summary.topSet.map { "\(Format.weight($0.weight, unit: unit))×\($0.reps)" } ?? "–"
         case .setCount: "\(summary.sets.count)"
         }
     }

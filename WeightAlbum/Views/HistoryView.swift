@@ -15,6 +15,7 @@ struct HistoryView: View {
     @State private var isShowingSettings = false
     @Environment(OpenedFile.self) private var openedFile: OpenedFile?
     @AppStorage(SettingsKey.historyColumns) private var columnsRaw = HistoryColumn.initialRaw
+    @AppStorage(SettingsKey.weightUnit) private var unit = WeightUnit.kg
     /// 削除の確認を出している 1 回の記録
     @State private var deleting: RecordSummary?
 
@@ -45,7 +46,7 @@ struct HistoryView: View {
             Section {
                 ForEach(summaries) { summary in
                     NavigationLink(value: Route.record(recordId: summary.record.id!)) {
-                        HistoryRow(summary: summary, columns: columns, showsTime: summary.record.sharesDay(with: summaries.map(\.record)))
+                        HistoryRow(summary: summary, columns: columns, unit: unit, showsTime: summary.record.sharesDay(with: summaries.map(\.record)))
                     }
                     .themedListRow()
                     .swipeActions {
@@ -60,7 +61,7 @@ struct HistoryView: View {
                     }
                 }
             } header: {
-                Text(columns.map(\.heading).joined(separator: " / "))
+                Text(columns.map { $0.heading(unit) }.joined(separator: " / "))
             }
         }
         .listStyle(.plain)
@@ -125,11 +126,12 @@ struct HistoryView: View {
 private struct HistoryRow: View {
     let summary: RecordSummary
     let columns: [HistoryColumn]
+    let unit: WeightUnit
     let showsTime: Bool
 
     var body: some View {
         HStack {
-            Text(columns.map { $0.value(summary) }.joined(separator: " / "))
+            Text(columns.map { $0.value(summary, unit: unit) }.joined(separator: " / "))
                 .monospacedDigit()
             Spacer()
             if !summary.record.memo.isEmpty {

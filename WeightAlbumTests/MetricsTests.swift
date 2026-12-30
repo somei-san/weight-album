@@ -48,7 +48,7 @@ struct MetricsTests {
 
     @Test(arguments: [(135.0, "135"), (132.5, "132.5"), (0.0, "0"), (102.25, "102.25")])
     func 重さは整数なら小数点を付けない(value: Double, text: String) {
-        #expect(Format.weight(value) == text)
+        #expect(Format.weight(value, unit: .kg) == text)
     }
 
     @Test func 種目の履歴の推定1RMと最大重量は小数1桁で_値が無ければダッシュ() {
@@ -102,17 +102,17 @@ struct MetricsTests {
     }
 
     @Test func 種目の履歴の見出しは_重さの項目にだけ単位を付ける() {
-        #expect(HistoryColumn.allCases.map(\.heading) == ["ボリューム(kg)", "推定 1RM(kg)", "最大重量(kg)", "トップセット(kg)", "セット数"])
+        #expect(HistoryColumn.allCases.map { $0.heading(.kg) } == ["ボリューム(kg)", "推定 1RM(kg)", "最大重量(kg)", "トップセット(kg)", "セット数"])
     }
 
     @Test func 種目の履歴の各項目の値() {
         let s = summary([(100, 5), (100, 8), (90, 10)])
-        #expect(HistoryColumn.volume.value(s) == "2200")
-        #expect(HistoryColumn.estimated1RM.value(s) == "124.1")
-        #expect(HistoryColumn.maxWeight.value(s) == "100.0")
-        #expect(HistoryColumn.topSet.value(s) == "100×8")
-        #expect(HistoryColumn.setCount.value(s) == "3")
-        #expect(HistoryColumn.topSet.value(summary([])) == "–")
+        #expect(HistoryColumn.volume.value(s, unit: .kg) == "2200")
+        #expect(HistoryColumn.estimated1RM.value(s, unit: .kg) == "124.1")
+        #expect(HistoryColumn.maxWeight.value(s, unit: .kg) == "100.0")
+        #expect(HistoryColumn.topSet.value(s, unit: .kg) == "100×8")
+        #expect(HistoryColumn.setCount.value(s, unit: .kg) == "3")
+        #expect(HistoryColumn.topSet.value(summary([]), unit: .kg) == "–")
     }
 
     @Test func 強度の初期値はRPE() {
@@ -121,16 +121,16 @@ struct MetricsTests {
 
     @Test func セットの右の値() {
         #expect(SetTrailing.initial == .estimated1RM)
-        #expect(SetTrailing.estimated1RM.text(weight: 100, reps: 5) == "1RM 112.5kg")
-        #expect(SetTrailing.estimated1RM.text(weight: 95, reps: 8) == "1RM 117.9kg")
-        #expect(SetTrailing.volume.text(weight: 100, reps: 5) == "500kg")
-        #expect(SetTrailing.volume.text(weight: 102.5, reps: 5) == "512.5kg")
-        #expect(SetTrailing.none.text(weight: 100, reps: 5) == nil)
+        #expect(SetTrailing.estimated1RM.text(weight: 100, reps: 5, unit: .kg) == "1RM 112.5kg")
+        #expect(SetTrailing.estimated1RM.text(weight: 95, reps: 8, unit: .kg) == "1RM 117.9kg")
+        #expect(SetTrailing.volume.text(weight: 100, reps: 5, unit: .kg) == "500kg")
+        #expect(SetTrailing.volume.text(weight: 102.5, reps: 5, unit: .kg) == "512.5kg")
+        #expect(SetTrailing.none.text(weight: 100, reps: 5, unit: .kg) == nil)
     }
 
     @Test func セットの右の値は重さか回数が無いと横棒() {
-        #expect(SetTrailing.estimated1RM.text(weight: nil, reps: 5) == "1RM –")
-        #expect(SetTrailing.volume.text(weight: 100, reps: nil) == "–")
-        #expect(SetTrailing.none.text(weight: nil, reps: nil) == nil)
+        #expect(SetTrailing.estimated1RM.text(weight: nil, reps: 5, unit: .kg) == "1RM –")
+        #expect(SetTrailing.volume.text(weight: 100, reps: nil, unit: .kg) == "–")
+        #expect(SetTrailing.none.text(weight: nil, reps: nil, unit: .kg) == nil)
     }
 }

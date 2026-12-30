@@ -147,6 +147,7 @@ private struct ProFeaturePicture: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(SettingsKey.weightUnit) private var unit = WeightUnit.kg
     @State private var startedAt = Date.now
     @State private var isFinished = false
 
@@ -157,7 +158,7 @@ private struct ProFeaturePicture: View {
         let isStill = isFinished || reduceMotion || isUITesting
         TimelineView(.animation(paused: isStill)) { timeline in
             let elapsed = timeline.date.timeIntervalSince(startedAt) - Self.delay
-            let drawing = ProFeatureDrawing(time: isStill ? feature.duration : min(max(elapsed, 0), feature.duration), theme: theme)
+            let drawing = ProFeatureDrawing(time: isStill ? feature.duration : min(max(elapsed, 0), feature.duration), theme: theme, unit: unit)
             Canvas { context, size in
                 let scale = size.width / ProFeatureDrawing.size.width
                 context.scaleBy(x: scale, y: scale)
@@ -185,6 +186,10 @@ private struct ProFeatureDrawing {
 
     let time: TimeInterval
     let theme: Theme
+    let unit: WeightUnit
+
+    /// 絵の中の重さ。ポンドでは、換算した値ではなく、ジムで使う切りのよい重さにする
+    private func weight(kg: String, lb: String) -> String { unit == .kg ? kg : lb }
 
     private var width: CGFloat { Self.size.width }
     private var primary: Color { theme.ink?.primary ?? .primary }
@@ -296,11 +301,11 @@ private struct ProFeatureDrawing {
         if isSmoothed, let first = smoothed.first, let last = smoothed.last {
             drawLine(smoothed, color: theme.accent, width: 3.2, shown: progress(2.3, 3.5), in: context)
             context.fill(circle(first, radius: 4), with: .color(theme.accent))
-            context.draw(text("92kg", size: 15, color: primary), at: CGPoint(x: first.x - 4, y: first.y - 24), anchor: .leading)
+            context.draw(text(weight(kg: "92", lb: "205") + unit.label, size: 15, color: primary), at: CGPoint(x: first.x - 4, y: first.y - 24), anchor: .leading)
             var end = context
             end.opacity = progress(3.3, 3.8)
             end.fill(circle(last, radius: 4), with: .color(theme.accent))
-            end.draw(text("105kg", size: 15, color: primary), at: CGPoint(x: width - 4, y: last.y - 24), anchor: .trailing)
+            end.draw(text(weight(kg: "105", lb: "230") + unit.label, size: 15, color: primary), at: CGPoint(x: width - 4, y: last.y - 24), anchor: .trailing)
         }
         var caption = context
         caption.opacity = isSmoothed ? progress(2.9, 3.4) : progress(1, 1.4) * (1 - progress(1.9, 2.2))
@@ -342,7 +347,7 @@ private struct ProFeatureDrawing {
         let mine = theme.accent.opacity(0.2), theirs = secondary.opacity(0.16)
         drawBubble([text(String(localized: "筋トレの記録") + ".txt", size: 14, color: primary)], y: 2, isMine: true,
                    showsFile: true, fill: mine, shown: progress(0.1, 0.5), in: context)
-        drawBubble([text(String(localized: "次は何kgがいい？"), size: 15, color: primary)], y: 52, isMine: true,
+        drawBubble([text(String(localized: "次は何\(unit.label)がいい？"), size: 15, color: primary)], y: 52, isMine: true,
                    fill: mine, shown: progress(0.9, 1.3), in: context)
         if time > 1.8, time < 2.9 {
             context.fill(Path(roundedRect: CGRect(x: 2, y: 104, width: 62, height: 34), cornerRadius: 16), with: .color(theirs))
@@ -352,9 +357,9 @@ private struct ProFeatureDrawing {
             }
         }
         drawBubble([
-            text(String(localized: "前回は 100kg を 5 回 × 3 セット、"), size: 14.5, color: primary),
+            text(String(localized: "前回は \(weight(kg: "100", lb: "225"))\(unit.label) を 5 回 × 3 セット、"), size: 14.5, color: primary),
             text(String(localized: "余裕を残してできています。"), size: 14.5, color: primary),
-            text(String(localized: "次は 102.5kg で 5 回！"), size: 16, color: theme.accent, weight: .semibold),
+            text(String(localized: "次は \(weight(kg: "102.5", lb: "230"))\(unit.label) で 5 回！"), size: 16, color: theme.accent, weight: .semibold),
         ], y: 104, isMine: false, fill: theirs, shown: progress(2.9, 3.3), in: context)
     }
 

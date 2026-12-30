@@ -7,7 +7,7 @@ struct RecordRowTests {
 
     private func saved(_ id: Int64, position: Int, weight: Double = 100, reps: Int = 5) -> SetRow {
         SetRow(saved: WorkoutSet(id: id, recordId: 1, position: position, weight: weight, reps: reps),
-               weight: Format.weight(weight), reps: String(reps))
+               weight: Format.weight(weight, unit: .kg), reps: String(reps))
     }
 
     @Test func 重さは0以上_回数は1以上で_両方入るとセットになる() {

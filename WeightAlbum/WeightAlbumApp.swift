@@ -24,10 +24,14 @@ struct WeightAlbumApp: App {
     // UI テストは、起動のたびに空の設定から始める。UI テストの各回を同じ条件で始めるためと、
     // 実際の設定が入ったシミュレーターで回しても設定を書き換えないため
     private static let appStorage: UserDefaults = {
-        guard ProcessInfo.processInfo.arguments.contains("-uiTesting") else { return .standard }
-        let suiteName = "uiTesting"
-        UserDefaults.standard.removePersistentDomain(forName: suiteName)
-        return UserDefaults(suiteName: suiteName)!
+        var defaults = UserDefaults.standard
+        if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
+            let suiteName = "uiTesting"
+            defaults.removePersistentDomain(forName: suiteName)
+            defaults = UserDefaults(suiteName: suiteName)!
+        }
+        WeightUnit.saveInitial(in: defaults)
+        return defaults
     }()
 
     /// Pro を買うお店。nil なら、買わなくても Pro を使える。

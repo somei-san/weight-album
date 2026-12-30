@@ -23,8 +23,8 @@ struct CSVFileTests {
     }
 
     @Test func 書き出したCSVはBOMを付けたまま読み込める() throws {
-        let data = CSVFile.data(CSVImport.sample)
-        let records = try CSVImport.records(data).get()
+        let data = CSVFile.data(CSVImport.sample(unit: .kg))
+        let records = try CSVImport.records(data, guideUnit: .kg).get()
         #expect(!records.isEmpty)
     }
 }

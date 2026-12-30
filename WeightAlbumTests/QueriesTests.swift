@@ -79,10 +79,10 @@ struct QueriesTests {
         func sets(_ values: [(Double, Int)]) -> [WorkoutSet] {
             values.enumerated().map { WorkoutSet(recordId: 0, position: $0.offset, weight: $0.element.0, reps: $0.element.1) }
         }
-        #expect(Format.sets(sets([(102.5, 5), (102.5, 5), (100, 6), (100, 6), (97.5, 7)])) == "102.5kg×5×2 / 100kg×6×2 / 97.5kg×7")
-        #expect(Format.sets(sets([(100, 6), (90, 8), (100, 6)])) == "100kg×6 / 90kg×8 / 100kg×6")
-        #expect(Format.sets(sets([(100, 6), (100, 5)])) == "100kg×6 / 100kg×5")
-        #expect(Format.sets([]) == "")
+        #expect(Format.sets(sets([(102.5, 5), (102.5, 5), (100, 6), (100, 6), (97.5, 7)]), unit: .kg) == "102.5kg×5×2 / 100kg×6×2 / 97.5kg×7")
+        #expect(Format.sets(sets([(100, 6), (90, 8), (100, 6)]), unit: .kg) == "100kg×6 / 90kg×8 / 100kg×6")
+        #expect(Format.sets(sets([(100, 6), (100, 5)]), unit: .kg) == "100kg×6 / 100kg×5")
+        #expect(Format.sets([], unit: .kg) == "")
     }
 
     @Test func CSVは1セット1行で_カンマを含む値をダブルクォートで囲む() throws {
@@ -96,7 +96,7 @@ struct QueriesTests {
             try first.insert(db)
             var second = WorkoutSet(recordId: record.id!, position: 1, weight: 97.5, reps: 6)
             try second.insert(db)
-            return try CSVExport.make(db)
+            return try CSVExport.make(db, unit: .kg)
         }
         #expect(csv == """
             種目,部位,日付,時刻,セット,重さ(kg),回数,RPE,RIR,メモ\r
@@ -121,7 +121,7 @@ struct QueriesTests {
             try earlier.insert(db)
             var earlierSet = WorkoutSet(recordId: earlier.id!, position: 0, weight: 100, reps: 5)
             try earlierSet.insert(db)
-            return try CSVExport.make(db)
+            return try CSVExport.make(db, unit: .kg)
         }
         #expect(csv == [
             "種目,部位,日付,時刻,セット,重さ(kg),回数,RPE,RIR,メモ",
@@ -131,7 +131,7 @@ struct QueriesTests {
     }
 
     @Test func 記録が無ければCSVは見出しの行だけ() throws {
-        let csv = try database.reader.read { db in try CSVExport.make(db) }
+        let csv = try database.reader.read { db in try CSVExport.make(db, unit: .kg) }
         #expect(csv == "種目,部位,日付,時刻,セット,重さ(kg),回数,RPE,RIR,メモ\r\n")
     }
 }

@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// ほかのアプリから「このアプリで開く」で渡された CSV は、開いたらすぐに読む（#138）
 struct CSVImportView: View {
     @Environment(\.appDatabase) private var database
+    @AppStorage(SettingsKey.weightUnit) private var unit = WeightUnit.kg
     /// ほかのアプリから渡された CSV。設定から開いたときは nil
     var openedURL: URL?
     @State private var isImporting = false
@@ -19,18 +20,18 @@ struct CSVImportView: View {
         var plan: CSVImport.Plan
     }
 
-    private static let columns: [(name: String, rule: String)] = zip(CSVExport.header(in: .current), [
+    private var columns: [(name: String, rule: String)] { zip(CSVExport.header(in: .current, unit: unit), [
         String(localized: "種目の名前。名前と部位が同じ種目があればその種目に足し、無ければ種目を作る"),
         String(localized: "\(Part.allCases.map(\.label).joined(separator: String(localized: "・")))のどれか"),
         String(localized: "2026/11/07 の形"),
         String(localized: "19:30 の形(24 時間)。種目・部位・日付・時刻が同じ行は、1 回の記録にまとめる"),
         String(localized: "1 回の記録の中の順番。1 以上の整数"),
-        String(localized: "0 以上の数。小数も書ける"),
+        String(localized: "0 以上の数。小数も書ける。見出しの単位（kg か lb）で読む"),
         String(localized: "1 以上の整数"),
         String(localized: "空か、1〜10 の数"),
         String(localized: "空か、0 以上の整数"),
         String(localized: "空でもよい。同じ記録の行には、同じメモを書くか、1 行だけに書く"),
-    ]).map { (name: $0, rule: $1) }
+    ]).map { (name: $0, rule: $1) } }
 
     var body: some View {
         Form {
@@ -44,7 +45,7 @@ struct CSVImportView: View {
                         .font(.callout)
                 }
                 Section("列") {
-                    ForEach(Self.columns, id: \.name) { column in
+                    ForEach(columns, id: \.name) { column in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(column.name)
                             Text(column.rule)
@@ -55,13 +56,14 @@ struct CSVImportView: View {
                 }
                 Section("例") {
                     ScrollView(.horizontal) {
-                        Text(CSVImport.sample.replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .newlines))
+                        Text(CSVImport.sample(unit: unit).replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .newlines))
                             .font(.footnote.monospaced())
                             .fixedSize()
                             .padding(.vertical, 4)
                     }
                     // 見本は、ほかのアプリの記録と一緒に AI のアプリへ渡して、この形に整えてもらうのにも使う
-                    ShareLink(item: CSVFile.sample, preview: SharePreview("\(CSVFile.sample.name).csv")) {
+                    let sample = CSVFile.sample(unit: unit)
+                    ShareLink(item: sample, preview: SharePreview("\(sample.name).csv")) {
                         Text("見本の CSV を書き出す")
                     }
                 }
@@ -141,7 +143,7 @@ struct CSVImportView: View {
             if url.deletingLastPathComponent().lastPathComponent.hasSuffix("Inbox") {
                 try? FileManager.default.removeItem(at: url)
             }
-            switch CSVImport.records(data) {
+            switch CSVImport.records(data, guideUnit: unit) {
             case .failure(let failure):
                 problems = failure.problems
             case .success(let records):

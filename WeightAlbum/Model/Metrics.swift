@@ -27,9 +27,17 @@ enum Format {
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
-    /// 重さ。整数なら小数点を付けない(135、132.5)
-    static func weight(_ value: Double) -> String {
+    /// 数値。整数なら小数点を付けない(135、132.5)
+    static func number(_ value: Double) -> String {
         String(format: "%g", value)
+    }
+
+    /// 保存した重さ（kg）を、unit の単位の数字にする。
+    /// 小数 2 桁までで打てる値は打ったとおりに出し、ほかの単位で打ったために端数の出る値（100kg = 220.462… lb）は小数 1 桁に丸める
+    static func weight(_ kilograms: Double, unit: WeightUnit) -> String {
+        let value = unit.fromKilograms(kilograms)
+        let typed = (value * 100).rounded() / 100
+        return number(abs(value - typed) < 1e-6 ? typed : (value * 10).rounded() / 10)
     }
 
     /// 種目の履歴の値。小数 1 桁(1300.0)
@@ -44,18 +52,19 @@ enum Format {
     }
 
     /// セットの並びを「135kg×5 / 125kg×5×2」の形の文字列にする。
-    /// 続けて並んだ同じ重さと回数のセットは、セット数を付けて 1 つにまとめる。間に別のセットがあるときはまとめない。
+    /// 重さは unit の単位で出す。続けて並んだ同じ重さと回数のセットは、セット数を付けて 1 つにまとめる。間に別のセットがあるときはまとめない。
     /// 重さと回数の推移を、並んだ順に残すため
-    static func sets(_ sets: [WorkoutSet]) -> String {
-        var groups: [(weight: Double, reps: Int, count: Int)] = []
+    static func sets(_ sets: [WorkoutSet], unit: WeightUnit) -> String {
+        var groups: [(weight: String, reps: Int, count: Int)] = []
         for set in sets {
-            if let last = groups.last, last.weight == set.weight, last.reps == set.reps {
+            let weight = weight(set.weight, unit: unit)
+            if let last = groups.last, last.weight == weight, last.reps == set.reps {
                 groups[groups.count - 1].count += 1
             } else {
-                groups.append((set.weight, set.reps, 1))
+                groups.append((weight, set.reps, 1))
             }
         }
-        return groups.map { "\(weight($0.weight))kg×\($0.reps)" + ($0.count > 1 ? "×\($0.count)" : "") }.joined(separator: " / ")
+        return groups.map { "\($0.weight)\(unit.label)×\($0.reps)" + ($0.count > 1 ? "×\($0.count)" : "") }.joined(separator: " / ")
     }
 
     /// 日本語では「2026/12/09(水) 18:30」、英語では「Wed, Dec 9, 2026 at 6:30 PM」のように、端末の地域の形で出す

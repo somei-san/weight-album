@@ -59,7 +59,7 @@ targets:
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconGentlyWeeps AppIconWhiteAlbum"
         INFOPLIST_KEY_CFBundleDisplayName: WeightAlbum
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
     scheme:
       # 単体テストの文言は日本語で確かめるので、シミュレーターの言語によらず日本語で回す。
